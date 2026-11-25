@@ -54,6 +54,15 @@ Describe the problem, the chosen behavior, and the solution.
 - [ ] `pnpm run doctor`, when dependencies or `app.json` change
 - [ ] Manual check on Android and web, when the change is user-visible
 
+## Test results
+
+<!-- Filled in by the reviewer before approving. One row per test case of the task checklist. -->
+<!-- Test case ID: for example TC-TEC01.4.1. Result: Pass or Fail. Evidence: command output, link, or screenshot. -->
+
+| Test case ID | Result (Pass/Fail) | Evidence |
+| ------------ | ------------------ | -------- |
+|              |                    |          |
+
 ## Checklist
 
 - [ ] OpenSpec artifacts were reviewed before implementation.

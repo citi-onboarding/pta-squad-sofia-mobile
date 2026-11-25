@@ -136,6 +136,15 @@ Record consequential, durable technical decisions in `docs/adr/` using the
 provided template, and keep `docs/architecture/decisions.md` in sync when a
 boilerplate-level decision changes.
 
+## Branch rules and CI
+
+- `develop` is the official branch while the project is under construction. Create a focused branch from `develop` and open the pull request against `develop`.
+- `main` only receives merges at client handoffs and at final delivery, and only the project manager merges it.
+- Nobody pushes directly to `develop` or `main`: every change goes through a pull request.
+- A pull request into `develop` can be merged only with green CI checks and the approval of a teammate. Before approving, the reviewer fills in the "Test results" table of the pull request template.
+- The pre-commit hook runs lint-staged: it rewrites staged files with Prettier and `eslint --fix`, and blocks the commit when ESLint finds an error it cannot fix.
+- CI runs on every pull request: `pnpm format:check` and `pnpm verify` (`pnpm build` and `pnpm run doctor` are run locally when the template says so). Run the same commands locally before opening the pull request.
+
 ## Pull requests
 
 Complete the pull request template with:
