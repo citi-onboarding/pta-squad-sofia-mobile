@@ -30,7 +30,7 @@
 
 - [x] 5.1 Point `.env.example` at the portal API and confirm it and `app.json` have no ERP key
 - [x] 5.2 Update `README.md` with the steps to run the app against the local API
-- [ ] 5.3 Check by hand on web with the local API: online, offline, and retry
-- [ ] 5.4 Run `pnpm format:check`, `pnpm verify`, and `pnpm test:coverage`
-- [ ] 5.5 Write `docs/changes/api-connectivity.md` from `docs/templates/change.md` and confirm no ADR is needed
+- [x] 5.3 Check by hand on web with the local API: online, offline, and retry
+- [x] 5.4 Run `pnpm format:check`, `pnpm verify`, and `pnpm test:coverage`
+- [x] 5.5 Write `docs/changes/api-connectivity.md` from `docs/templates/change.md` and confirm no ADR is needed
 - [ ] 5.6 Open the pull request to `develop` with the repository template
