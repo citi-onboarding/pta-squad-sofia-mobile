@@ -1,10 +1,47 @@
-# <Project name>
+# DistriLux Order Portal — Mobile
 
-> ⚠️ **This README is a skeleton.** It came from the CITi mobile boilerplate.
-> Fill it in with your project's information and delete this note — see
-> [SETUP.md](SETUP.md) for the full day-one checklist.
+The mobile app of the DistriLux order portal. It talks only to the portal API
+(`pta-squad-sofia-api`), never directly to the ERP. Today the first screen
+shows whether the portal API is reachable; business screens come in the next
+sprints.
 
-<One sentence: what this app does and for whom.>
+## Run the DistriLux app locally
+
+1. **Start the portal API** from `pta-squad-sofia-api` (see its README) and
+   check that [http://localhost:3001/health/live](http://localhost:3001/health/live)
+   answers `{"status":"ok"}`.
+2. **Install and configure**
+
+   ```bash
+   pnpm install --frozen-lockfile
+   cp .env.example .env
+   ```
+
+   On Windows PowerShell, use `Copy-Item .env.example .env`. Set
+   `EXPO_PUBLIC_API_URL` for where the app runs:
+
+   | Where the app runs   | `EXPO_PUBLIC_API_URL`                |
+   | -------------------- | ------------------------------------ |
+   | Web or iOS simulator | `http://localhost:3001`              |
+   | Android emulator     | `http://10.0.2.2:3001`               |
+   | Physical device      | `http://<your-computer-LAN-IP>:3001` |
+
+3. **Run**: `pnpm web` for the browser, or `pnpm start` and scan the QR code
+   with Expo Go. The first screen shows "API online" when the API is
+   reachable.
+
+### Troubleshooting
+
+- **"API fora do ar" in the browser:** the API's `CORS_ORIGINS` must include
+  `http://localhost:8081`. The API's `docker-compose.yml` sets it, so add a
+  local `docker-compose.override.yml` there, or ask the API owner.
+- **A physical device cannot reach the API:** both devices must be on the same
+  Wi-Fi. On Windows, set the network to Private and allow ports 3001 and 8081
+  in the firewall. Some routers isolate devices; use the web or the Android
+  emulator instead.
+- **`pnpm install` fails with an engine error:** use Node.js 22.13 or later.
+- **`format:check` flags most files on Windows:** clone with
+  `git clone -c core.autocrlf=false <url>`.
 
 ## Stack
 
@@ -57,6 +94,9 @@ built-in command instead.
 
 iOS is not verifiable on Windows. The local matrix is Android + web; iOS needs an
 EAS Build or a pairing session on a macOS machine.
+
+A physical iPhone can still run the development build through Expo Go when it
+can reach the computer over Wi-Fi (see "Troubleshooting" above).
 
 ## Environment
 

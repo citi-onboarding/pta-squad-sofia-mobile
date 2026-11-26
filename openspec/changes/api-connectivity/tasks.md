@@ -23,13 +23,13 @@
 
 ## 4. Refactor
 
-- [ ] 4.1 Improve names and structure without changing behavior, keeping all tests green
-- [ ] 4.2 Run `pnpm verify` (typecheck, lint, tests, tooling, specs, skills)
+- [x] 4.1 Improve names and structure without changing behavior, keeping all tests green
+- [x] 4.2 Run `pnpm verify` (typecheck, lint, tests, tooling, specs, skills)
 
 ## 5. Consolidation
 
-- [ ] 5.1 Point `.env.example` at the portal API and confirm it and `app.json` have no ERP key
-- [ ] 5.2 Update `README.md` with the steps to run the app against the local API
+- [x] 5.1 Point `.env.example` at the portal API and confirm it and `app.json` have no ERP key
+- [x] 5.2 Update `README.md` with the steps to run the app against the local API
 - [ ] 5.3 Check by hand on web with the local API: online, offline, and retry
 - [ ] 5.4 Run `pnpm format:check`, `pnpm verify`, and `pnpm test:coverage`
 - [ ] 5.5 Write `docs/changes/api-connectivity.md` from `docs/templates/change.md` and confirm no ADR is needed
