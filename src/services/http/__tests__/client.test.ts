@@ -1,5 +1,7 @@
 import { jsonResponse, mockFetch, textResponse } from "@test/mocks/http";
 
+import { env } from "@/config/env";
+
 import { httpClient } from "../client";
 import { HttpError } from "../http-error";
 
@@ -21,7 +23,7 @@ describe("httpClient", () => {
     await httpClient.get("/posts/1");
 
     expect(fetchMock).toHaveBeenCalledWith(
-      "https://jsonplaceholder.typicode.com/posts/1",
+      `${env.apiBaseUrl}/posts/1`,
       expect.objectContaining({ method: "GET" }),
     );
   });
