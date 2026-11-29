@@ -32,9 +32,14 @@ sprints.
 
 ### Troubleshooting
 
-- **"API fora do ar" in the browser:** the API's `CORS_ORIGINS` must include
-  `http://localhost:8081`. The API's `docker-compose.yml` sets it, so add a
-  local `docker-compose.override.yml` there, or ask the API owner.
+- **"API fora do ar" in the browser:** check that the API is running and that
+  `/health/live` answers. The API's `docker-compose.yml` already allows
+  `http://localhost:8081` in `CORS_ORIGINS`, so no override is needed. Only add
+  an origin there if you serve the web build from another address or port.
+- **Expo Go reports an SDK version mismatch:** the project uses Expo SDK 57 and
+  Expo Go opens only the SDKs it supports. Run `pnpm web` instead, and do not
+  accept the prompt to upgrade the SDK. Testing on a physical device then needs
+  an Expo Go that supports SDK 57.
 - **A physical device cannot reach the API:** both devices must be on the same
   Wi-Fi. On Windows, set the network to Private and allow ports 3001 and 8081
   in the firewall. Some routers isolate devices; use the web or the Android
