@@ -34,8 +34,7 @@ const environment = (process.env.EXPO_PUBLIC_ENV ??
   "development") as Environment;
 
 export const env: Env = {
-  apiBaseUrl:
-    process.env.EXPO_PUBLIC_API_URL ?? "https://jsonplaceholder.typicode.com",
+  apiBaseUrl: process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:3001",
   environment,
   isProduction: environment === "production",
 };
