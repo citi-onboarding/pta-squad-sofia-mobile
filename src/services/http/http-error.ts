@@ -20,6 +20,14 @@ export class HttpError extends Error {
     return this.status === 0;
   }
 
+  get isTimeout(): boolean {
+    return (
+      this.isNetworkError &&
+      this.body instanceof Error &&
+      this.body.name === "AbortError"
+    );
+  }
+
   /** `true` for 4xx — the client is wrong, retrying will not help. */
   get isClientError(): boolean {
     return this.status >= 400 && this.status < 500;

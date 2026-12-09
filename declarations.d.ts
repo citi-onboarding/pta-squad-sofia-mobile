@@ -23,3 +23,13 @@ declare module "*.css" {
   const content: string;
   export default content;
 }
+
+declare module "*.ttf" {
+  const asset: number;
+  export default asset;
+}
+
+declare module "*.png" {
+  const asset: number;
+  export default asset;
+}

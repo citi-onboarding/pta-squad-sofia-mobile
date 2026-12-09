@@ -1,3 +1,4 @@
+import { useFonts } from "expo-font";
 import * as SplashScreen from "expo-splash-screen";
 import * as SystemUI from "expo-system-ui";
 import { Text } from "react-native";
@@ -5,6 +6,10 @@ import { Text } from "react-native";
 import { TEST_METRICS, render, screen, waitFor } from "@test/render";
 
 import { AppProviders } from "../app-providers";
+
+jest.mock("expo-font", () => ({
+  useFonts: jest.fn().mockReturnValue([true, null]),
+}));
 
 /**
  * This test is shallow on purpose: it does not verify product behaviour, it
@@ -30,11 +35,27 @@ describe("AppProviders", () => {
     await waitFor(() => expect(screen.getByText("content")).toBeOnTheScreen());
   });
 
-  it("paints the native background with the background token", async () => {
+  it("loads local DistriLux fonts before releasing startup", async () => {
+    jest.mocked(useFonts).mockReturnValueOnce([false, null]);
+
+    await mount();
+
+    expect(screen.queryByText("content")).toBeNull();
+    expect(SplashScreen.hideAsync).not.toHaveBeenCalled();
+    expect(useFonts).toHaveBeenCalledWith(
+      expect.objectContaining({
+        Manrope_800ExtraBold: expect.anything(),
+        Inter_400Regular: expect.anything(),
+        Inter_600SemiBold: expect.anything(),
+      }),
+    );
+  });
+
+  it("paints the native background with the DistriLux background token", async () => {
     await mount();
 
     await waitFor(() =>
-      expect(SystemUI.setBackgroundColorAsync).toHaveBeenCalledWith("#F5F5F5"),
+      expect(SystemUI.setBackgroundColorAsync).toHaveBeenCalledWith("#F5F7FA"),
     );
   });
 

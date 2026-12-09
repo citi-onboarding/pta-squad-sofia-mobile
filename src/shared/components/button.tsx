@@ -1,5 +1,7 @@
 import { ActivityIndicator, Pressable, Text } from "react-native";
 
+import { colors } from "@/styles/tokens";
+
 export type ButtonVariant = "primary" | "secondary" | "ghost";
 
 export type ButtonProps = {
@@ -11,45 +13,44 @@ export type ButtonProps = {
   testID?: string;
 };
 
-// Colors come from the tokens through utility classes (R6) — no hex here.
-const container: Record<ButtonVariant, string> = {
-  primary: "bg-brand active:bg-brand-dark",
-  secondary: "bg-surface border border-brand active:bg-background",
+const backgrounds: Record<ButtonVariant, string> = {
+  primary: "bg-accent active:bg-accent-hover",
+  secondary: "bg-fill active:bg-fill-subtle",
   ghost: "bg-transparent",
 };
 
-const label: Record<ButtonVariant, string> = {
-  primary: "text-ink-inverse",
-  secondary: "text-brand",
-  ghost: "text-brand",
-};
-
 export function Button({
-  label: text,
+  label,
   onPress,
   variant = "primary",
   disabled = false,
   loading = false,
   testID,
 }: ButtonProps) {
-  const isInactive = disabled || loading;
+  const inactive = disabled || loading;
+  const background = inactive ? "bg-fill" : backgrounds[variant];
 
   return (
     <Pressable
       testID={testID}
       accessibilityRole="button"
-      accessibilityState={{ disabled: isInactive, busy: loading }}
-      disabled={isInactive}
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: inactive, busy: loading }}
+      disabled={inactive}
       onPress={onPress}
-      className={`min-h-12 flex-row items-center justify-center rounded-md px-5 py-3 ${
-        container[variant]
-      } ${isInactive ? "opacity-50" : ""}`}
+      style={{ minHeight: 44, minWidth: 44 }}
+      className={`flex-row items-center justify-center rounded-pill px-5 py-2 ${background}`}
     >
       {loading ? (
-        <ActivityIndicator testID={testID ? `${testID}-loading` : undefined} />
+        <ActivityIndicator
+          color={colors.primary}
+          testID={testID ? `${testID}-loading` : undefined}
+        />
       ) : (
-        <Text className={`font-medium text-base ${label[variant]}`}>
-          {text}
+        <Text
+          className={`font-semibold text-base ${disabled ? "text-disabled-ink" : "text-primary"}`}
+        >
+          {label}
         </Text>
       )}
     </Pressable>

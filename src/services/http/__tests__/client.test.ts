@@ -122,6 +122,29 @@ describe("httpClient", () => {
     expect(error.message).toContain("exceeded 10ms");
   });
 
+  it("keeps the request deadline in force while reading the response body", async () => {
+    jest.useFakeTimers();
+    try {
+      fetchMock.mockResolvedValueOnce({
+        ...jsonResponse({}),
+        text: () => new Promise<string>(() => {}),
+      });
+      const result = httpClient.get("/posts", { timeoutMs: 10 });
+      const outcome = result.catch((error: unknown) => error);
+      await jest.advanceTimersByTimeAsync(10);
+
+      await expect(
+        Promise.race([outcome, Promise.resolve("pending")]),
+      ).resolves.toMatchObject({
+        status: 0,
+        isNetworkError: true,
+        isTimeout: true,
+      });
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it("returns raw text when the response is not JSON", async () => {
     fetchMock.mockResolvedValueOnce(textResponse("pong"));
 

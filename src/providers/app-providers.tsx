@@ -1,10 +1,4 @@
-import {
-  Barlow_300Light,
-  Barlow_400Regular,
-  Barlow_500Medium,
-  Barlow_600SemiBold,
-  useFonts,
-} from "@expo-google-fonts/barlow";
+import { useFonts } from "expo-font";
 import * as SplashScreen from "expo-splash-screen";
 import * as SystemUI from "expo-system-ui";
 import { type ReactNode, useEffect } from "react";
@@ -15,7 +9,18 @@ import {
   initialWindowMetrics,
 } from "react-native-safe-area-context";
 
-import { colors } from "@/styles/tokens";
+import InterRegular from "@/assets/fonts/Inter_400Regular.ttf";
+import InterSemibold from "@/assets/fonts/Inter_600SemiBold.ttf";
+import ManropeExtraBold from "@/assets/fonts/Manrope_800ExtraBold.ttf";
+import { colors, fontFamily } from "@/styles/tokens";
+
+import { SessionProvider } from "./session-provider";
+
+const appFonts = {
+  [fontFamily.display[0]]: ManropeExtraBold,
+  [fontFamily.sans[0]]: InterRegular,
+  [fontFamily.semibold[0]]: InterSemibold,
+};
 
 /**
  * Composition of every application-wide provider.
@@ -40,12 +45,7 @@ export function AppProviders({
   children,
   initialMetrics = initialWindowMetrics,
 }: AppProvidersProps) {
-  const [fontsLoaded] = useFonts({
-    Barlow_300Light,
-    Barlow_400Regular,
-    Barlow_500Medium,
-    Barlow_600SemiBold,
-  });
+  const [fontsLoaded] = useFonts(appFonts);
 
   useEffect(() => {
     // Paints the native window background. Without it, Android flashes white
@@ -70,7 +70,7 @@ export function AppProviders({
         <SafeAreaView className="flex-1" edges={["top", "bottom"]}>.
       */}
       <SafeAreaProvider initialMetrics={initialMetrics}>
-        {children}
+        <SessionProvider>{children}</SessionProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

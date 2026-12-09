@@ -33,11 +33,13 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/splash-icon.png",
+          "image": "./assets/images/distrilux-logo-on-dark.png",
+          "imageWidth": 180,
           "resizeMode": "contain",
-          "backgroundColor": "#F5F5F5"
+          "backgroundColor": "#11243B"
         }
-      ]
+      ],
+      ["expo-secure-store", { "faceIDPermission": false }]
     ],
     "experiments": {
       "typedRoutes": true,
