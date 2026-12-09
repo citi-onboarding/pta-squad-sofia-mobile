@@ -21,8 +21,9 @@ Skip it for routine implementation details, formatting choices, or a local and r
 
 ## Index
 
-| Number | Title | Status | Superseded by |
-| ------ | ----- | ------ | ------------- |
+| Number | Title                                                                            | Status   | Superseded by |
+| ------ | -------------------------------------------------------------------------------- | -------- | ------------- |
+| 0001   | [Distribute the manager app as an installable website](0001-app-distribution.md) | Accepted | —             |
 
 <!--
 Add one row per ADR, newest first.

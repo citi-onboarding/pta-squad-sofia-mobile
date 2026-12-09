@@ -1,9 +1,9 @@
 # DistriLux Order Portal — Mobile
 
-The mobile app of the DistriLux order portal. It talks only to the portal API
-(`pta-squad-sofia-api`), never directly to the ERP. Today the first screen
-shows whether the portal API is reachable; business screens come in the next
-sprints.
+The mobile app of the DistriLux order portal connects to the portal API
+(`pta-squad-sofia-api`). Sign in with a DistriLux sales manager account to
+open `Início` and `Clientes em risco`. Both tabs show empty states until
+the indicator and risk-list delivery.
 
 ## Run the DistriLux app locally
 
@@ -26,25 +26,22 @@ sprints.
    | Android emulator     | `http://10.0.2.2:3001`               |
    | Physical device      | `http://<your-computer-LAN-IP>:3001` |
 
-3. **Run**: `pnpm web` for the browser, or `pnpm start` and scan the QR code
-   with Expo Go. The first screen shows "API online" when the API is
-   reachable.
+3. **Run** with `pnpm web` in a browser or build and run the Android app with
+   `pnpm exec expo run:android`. SecureStore and the branded splash require
+   a new native build. Set the API address for the target before starting
+   and sign in with a sales manager account.
 
 ### Troubleshooting
 
-- **"API fora do ar" in the browser:** check that the API is running and that
+- **Sign-in cannot reach the portal in the browser.** Check that the API is running and that
   `/health/live` answers. The API's `docker-compose.yml` already allows
   `http://localhost:8081` in `CORS_ORIGINS`, so no override is needed. Only add
   an origin there if you serve the web build from another address or port.
-- **Expo Go reports an SDK version mismatch:** the project uses Expo SDK 57 and
-  Expo Go opens only the SDKs it supports. Run `pnpm web` instead, and do not
-  accept the prompt to upgrade the SDK. Testing on a physical device then needs
-  an Expo Go that supports SDK 57.
 - **A physical device cannot reach the API:** both devices must be on the same
   Wi-Fi. On Windows, set the network to Private and allow ports 3001 and 8081
   in the firewall. Some routers isolate devices; use the web or the Android
   emulator instead.
-- **`pnpm install` fails with an engine error:** use Node.js 22.13 or later.
+- **`pnpm install` fails with an engine error.** Use Node.js 24 from `.nvmrc`.
 - **`format:check` flags most files on Windows:** clone with
   `git clone -c core.autocrlf=false <url>`.
 
@@ -68,7 +65,7 @@ package manager: `pnpm-lock.yaml` is the versioned lockfile and CI installs with
 ```bash
 corepack enable
 pnpm install
-pnpm start        # then press `a` for Android or `w` for web
+pnpm web
 ```
 
 | Command              | What it does                                                        |
@@ -100,8 +97,9 @@ built-in command instead.
 iOS is not verifiable on Windows. The local matrix is Android + web; iOS needs an
 EAS Build or a pairing session on a macOS machine.
 
-A physical iPhone can still run the development build through Expo Go when it
-can reach the computer over Wi-Fi (see "Troubleshooting" above).
+Use `pnpm exec expo run:ios` on macOS or install a compatible development
+build on the device. The manager's installable web delivery is tracked in
+[ADR-0001](docs/adr/0001-app-distribution.md).
 
 ## Environment
 
