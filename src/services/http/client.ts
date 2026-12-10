@@ -20,6 +20,12 @@ export type RequestOptions = {
   signal?: AbortSignal;
 };
 
+/** A request function, so a feature can receive an authenticated one. */
+export type HttpRequest = <T>(
+  path: string,
+  options?: RequestOptions,
+) => Promise<T>;
+
 async function request<T>(
   path: string,
   options: RequestOptions = {},

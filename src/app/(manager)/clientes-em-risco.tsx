@@ -1,3 +1,3 @@
-import { RiskClientsScreen } from "@/features/auth";
+import { RiskCustomersEntry } from "@/providers";
 
-export default RiskClientsScreen;
+export default RiskCustomersEntry;

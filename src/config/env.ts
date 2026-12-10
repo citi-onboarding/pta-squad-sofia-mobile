@@ -14,6 +14,7 @@ export type Env = {
   apiBaseUrl: string;
   environment: Environment;
   isProduction: boolean;
+  useSampleIndicators: boolean;
 };
 
 export function required(name: string, value: string | undefined): string {
@@ -49,4 +50,7 @@ export const env: Env = {
   apiBaseUrl,
   environment,
   isProduction,
+  // `__DEV__` too: EXPO_PUBLIC_ENV defaults to development if a build forgets it.
+  useSampleIndicators:
+    __DEV__ && process.env.EXPO_PUBLIC_USE_SAMPLE_DATA === "true",
 };

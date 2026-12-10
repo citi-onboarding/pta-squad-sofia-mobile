@@ -2,8 +2,8 @@
 
 The mobile app of the DistriLux order portal connects to the portal API
 (`pta-squad-sofia-api`). Sign in with a DistriLux sales manager account to
-open `Início` and `Clientes em risco`. Both tabs show empty states until
-the indicator and risk-list delivery.
+open `Início`, with the weekly indicators, and `Clientes em risco`, with the
+customers at risk.
 
 ## Run the DistriLux app locally
 
@@ -27,9 +27,28 @@ the indicator and risk-list delivery.
    | Physical device      | `http://<your-computer-LAN-IP>:3001` |
 
 3. **Run** with `pnpm web` in a browser or build and run the Android app with
-   `pnpm exec expo run:android`. SecureStore and the branded splash require
-   a new native build. Set the API address for the target before starting
+   `pnpm exec expo run:android`. SecureStore, NetInfo, AsyncStorage and the
+   branded splash require a new native build. Set the API address for the target before starting
    and sign in with a sales manager account.
+
+### Indicators, offline and sample data
+
+- Only the aggregate indicators and the time they were saved are kept on the
+  device. The customers at risk are never saved.
+- A connection lost with the app open shows the saved numbers. The native app
+  also starts offline with a saved session. The web app has no service worker,
+  so it cannot be opened or reloaded without a connection.
+- While the API does not serve the indicators, set
+  `EXPO_PUBLIC_USE_SAMPLE_DATA=true` to see sample numbers, labeled
+  "Dados de exemplo". It only works in a development build.
+
+### Publish and install the web app
+
+`vercel.json` runs `pnpm expo export -p web` and publishes `dist`. Set
+`EXPO_PUBLIC_ENV=production` and an HTTPS `EXPO_PUBLIC_API_URL` before the
+build, and add the exact published origin, without a trailing slash, to the
+API `CORS_ORIGINS`. Install steps for iPhone and Android are in
+[ADR-0001](docs/adr/0001-app-distribution.md).
 
 ### Troubleshooting
 

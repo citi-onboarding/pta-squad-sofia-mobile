@@ -35,6 +35,25 @@ describe("env", () => {
     expect(loadEnv().apiBaseUrl).toBe("http://10.0.2.2:3001");
   });
 
+  it.each([
+    ["a development build enables it", true, "true", true],
+    ["the option is unset", true, undefined, false],
+    ["a production build has the option set", false, "true", false],
+  ])("uses sample data only when %s", (_case, dev, option, expected) => {
+    const globals = globalThis as unknown as { __DEV__: boolean };
+    const originalDev = globals.__DEV__;
+    globals.__DEV__ = dev;
+    if (option === undefined) delete process.env.EXPO_PUBLIC_USE_SAMPLE_DATA;
+    else process.env.EXPO_PUBLIC_USE_SAMPLE_DATA = option;
+
+    try {
+      expect(loadEnv().useSampleIndicators).toBe(expected);
+    } finally {
+      globals.__DEV__ = originalDev;
+      delete process.env.EXPO_PUBLIC_USE_SAMPLE_DATA;
+    }
+  });
+
   it("requires EXPO_PUBLIC_API_URL in production", () => {
     process.env.EXPO_PUBLIC_ENV = "production";
     delete process.env.EXPO_PUBLIC_API_URL;
