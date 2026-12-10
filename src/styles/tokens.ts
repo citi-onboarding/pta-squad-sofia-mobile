@@ -9,6 +9,8 @@
  * only when you need the raw value — animations, native APIs such as
  * `SystemUI.setBackgroundColorAsync`, or props that do not accept className.
  */
+import type { TextStyle } from "react-native";
+
 import tokens from "./tokens.json";
 
 export const { colors, fontFamily, radius } = tokens;
@@ -16,4 +18,18 @@ export const { colors, fontFamily, radius } = tokens;
 export type Colors = typeof colors;
 export type FontFamily = typeof fontFamily;
 
-export default tokens;
+export default {
+  ...tokens,
+  typography: {
+    "display-mobile": {
+      ...tokens.typography["display-mobile"],
+      fontFamily: fontFamily.display[0],
+    },
+    figure: {
+      ...tokens.typography.figure,
+      fontFamily: fontFamily.semibold[0],
+      fontVariant: tokens.typography.figure
+        .fontVariant as TextStyle["fontVariant"],
+    } satisfies TextStyle,
+  },
+};

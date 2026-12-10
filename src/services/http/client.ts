@@ -33,16 +33,25 @@ async function request<T>(
   } = options;
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), timeoutMs);
-
-  // Chains an external signal (e.g. cancel on unmount) into the timeout's own.
-  signal?.addEventListener("abort", () => controller.abort(), { once: true });
-
   const url = path.startsWith("http") ? path : `${env.apiBaseUrl}${path}`;
 
-  let response: Response;
+  const abort = () => controller.abort();
+  signal?.addEventListener("abort", abort, { once: true });
+  if (signal?.aborted) abort();
+
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_resolve, reject) => {
+    timeout = setTimeout(() => {
+      const cause = new Error("Request deadline exceeded.");
+      cause.name = "AbortError";
+      reject(cause);
+      abort();
+    }, timeoutMs);
+  });
+
+  let result: { response: Response; payload: unknown };
   try {
-    response = await fetch(url, {
+    const exchange = fetch(url, {
       method,
       signal: controller.signal,
       headers: {
@@ -51,7 +60,11 @@ async function request<T>(
         ...headers,
       },
       body: body === undefined ? undefined : JSON.stringify(body),
-    });
+    }).then(async (response) => ({
+      response,
+      payload: await parseBody(response),
+    }));
+    result = await Promise.race([exchange, deadline]);
   } catch (cause) {
     const aborted = cause instanceof Error && cause.name === "AbortError";
     throw new HttpError(
@@ -63,9 +76,10 @@ async function request<T>(
     );
   } finally {
     clearTimeout(timeout);
+    signal?.removeEventListener("abort", abort);
   }
 
-  const payload = await parseBody(response);
+  const { response, payload } = result;
 
   if (!response.ok) {
     throw new HttpError(
@@ -92,6 +106,8 @@ async function parseBody(response: Response): Promise<unknown> {
 }
 
 export const httpClient = {
+  request,
+
   get: <T>(path: string, options?: Omit<RequestOptions, "method" | "body">) =>
     request<T>(path, { ...options, method: "GET" }),
 

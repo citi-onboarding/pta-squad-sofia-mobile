@@ -1,6 +1,4 @@
-import { Slot } from "expo-router";
-
-import { AppProviders } from "@/providers";
+import { AppProviders, SessionNavigation } from "@/providers";
 
 import "@/styles/global.css";
 
@@ -9,7 +7,7 @@ import "@/styles/global.css";
 export default function RootLayout() {
   return (
     <AppProviders>
-      <Slot />
+      <SessionNavigation />
     </AppProviders>
   );
 }

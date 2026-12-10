@@ -27,9 +27,10 @@ the link opens whichever the OS feels like. Change it now.
 - [ ] Update `app.json` → the splash plugin's `backgroundColor` and `android.adaptiveIcon.backgroundColor`
 - [ ] Replace the colors and fonts in `src/styles/tokens.json`
 
-Tokens are the single source (rule R6): change them there and the whole app
-follows. If you change the font family, update the imports in
-`src/providers/app-providers.tsx` too — they name the Barlow weights explicitly.
+Tokens are the single source for visual values (rule R6). To replace a font,
+add its local file and license in the fonts asset directory, update its
+registration in the app provider, and use the matching family name in the
+tokens.
 
 ## 3. Remove the template's leftovers
 
@@ -68,6 +69,7 @@ with a deliberate lint error and confirm it goes red.
 
 ```bash
 corepack enable
+corepack prepare pnpm@10.24.0 --activate
 pnpm install
 pnpm format:check && pnpm verify && pnpm test:coverage
 pnpm build

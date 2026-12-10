@@ -28,8 +28,9 @@ to date as the change evolves.
 
 ## Index
 
-| Change ID | Title | Status | Related ADRs |
-| --------- | ----- | ------ | ------------ |
+| Change ID                                     | Title                     | Status      | Related ADRs                                |
+| --------------------------------------------- | ------------------------- | ----------- | ------------------------------------------- |
+| [add-manager-sign-in](add-manager-sign-in.md) | DistriLux manager sign-in | in-progress | [ADR-0001](../adr/0001-app-distribution.md) |
 
 <!--
 Add one row per change doc.

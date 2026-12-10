@@ -16,11 +16,6 @@ export type Env = {
   isProduction: boolean;
 };
 
-/**
- * Use this when a variable is genuinely required. The boilerplate does not use
- * it by default so the app can boot with no `.env` at all — swap the fallbacks
- * below for `required()` as soon as the project has a real API.
- */
 export function required(name: string, value: string | undefined): string {
   if (!value) {
     throw new Error(
@@ -32,9 +27,26 @@ export function required(name: string, value: string | undefined): string {
 
 const environment = (process.env.EXPO_PUBLIC_ENV ??
   "development") as Environment;
+const isProduction = environment === "production";
+const configuredApiUrl = process.env.EXPO_PUBLIC_API_URL;
+const apiBaseUrl = isProduction
+  ? required("EXPO_PUBLIC_API_URL", configuredApiUrl)
+  : (configuredApiUrl ?? "http://localhost:3001");
+
+if (isProduction) {
+  let parsedApiUrl: URL;
+  try {
+    parsedApiUrl = new URL(apiBaseUrl);
+  } catch {
+    throw new Error("EXPO_PUBLIC_API_URL must be a valid URL.");
+  }
+  if (parsedApiUrl.protocol !== "https:") {
+    throw new Error("EXPO_PUBLIC_API_URL must use HTTPS.");
+  }
+}
 
 export const env: Env = {
-  apiBaseUrl: process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:3001",
+  apiBaseUrl,
   environment,
-  isProduction: environment === "production",
+  isProduction,
 };
