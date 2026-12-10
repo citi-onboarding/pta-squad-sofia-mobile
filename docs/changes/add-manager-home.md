@@ -24,6 +24,18 @@ export installable.
   one operation at a time and a generation that rejects stale writes.
 - Network state from NetInfo and one quiet session check on reconnection.
 - Web manifest, icons, document tags, `vercel.json` and tab icons and colors.
+- The manager app follows the approved video reference: a compact white
+  header with a proportional logo and a navy account avatar, navy titles and
+  update information within the scrolling content, and a fixed navy tab bar.
+  Risk cards show a customer monogram, details and severity. The two tabs
+  remain accessible, with a white active label and an orange active icon.
+  Desktop web centers the app in a 420-pixel frame. Narrow web and native
+  layouts remain full screen.
+- A local cache failure leaves fresh indicators visible without a query
+  error. The HTTP client recognizes valid absolute HTTP and HTTPS URLs
+  while authenticated requests still require relative portal paths.
+- Decorative sign-in SVGs retain `aria-hidden` without forwarding the
+  unsupported `accessible` attribute to the web DOM.
 
 ## Resulting behavior
 
@@ -68,6 +80,16 @@ Run on 2026-12-10, in a copy outside OneDrive unless noted.
 | Device and browser checks      | Not run. Android, iPhone Safari, Android Chrome and two web sizes are pending.                                                                                                                           |
 | Vercel publication             | Not run. The route rules are unverified on a deployment.                                                                                                                                                 |
 
+PR #8 follow-up checks in the working checkout:
+
+| Command or check                       | Result                                                                                                                                                                                                                     |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm format:check`                    | Passed.                                                                                                                                                                                                                    |
+| `pnpm verify`                          | Typecheck and ESLint passed. Jest passed 248 tests in 25 suites. Tooling passed 18 tests. Strict OpenSpec passed 5 items, and skill discovery passed. Jest reported a worker that did not exit gracefully.                 |
+| `pnpm exec expo export --platform web` | The first visual Green export passed with seven static routes. The video follow-up was served through Metro.                                                                                                               |
+| Local Metro and mock API               | Metro status and the app document returned HTTP 200. The app document contained the 420-pixel frame rule. The mock returned the expected HTTP 401 for an unauthenticated current-user request and allowed the Expo origin. |
+| Visual comparison                      | Pending manual review at 390 × 844 and 1920 × 1080.                                                                                                                                                                        |
+
 ## Related artifacts
 
 - [Proposal](../../openspec/changes/add-manager-home/proposal.md)
@@ -78,17 +100,42 @@ Run on 2026-12-10, in a copy outside OneDrive unless noted.
 - [Design](../../openspec/changes/add-manager-home/design.md)
 - [Tasks](../../openspec/changes/add-manager-home/tasks.md)
 - [ADR-0001](../adr/0001-app-distribution.md)
-- [ADR-0002](../adr/0002-saved-indicators-session-lifecycle.md), proposed: the
-  change establishes a security and privacy invariant and adds a storage
-  dependency.
+- [ADR-0002](../adr/0002-saved-indicators-session-lifecycle.md), accepted: session-scoped offline aggregate indicators, online-only sign-in, and online-only risk-customer data.
 
 ## Usage
 
-See "Indicators, offline and sample data" and "Publish and install the web app"
-in the README.
+For a local web review, use Node 24 and pnpm 10.24.0 through Corepack. Start
+an API instance that exposes the PR #34 contracts and allows
+`http://localhost:8090` through CORS. In PowerShell, set the API URL for the
+Expo process and launch web:
+
+```powershell
+$env:EXPO_PUBLIC_API_URL = "http://localhost:3001"
+$env:EXPO_PUBLIC_ENV = "development"
+$env:EXPO_PUBLIC_USE_SAMPLE_DATA = "false"
+corepack pnpm exec expo start --web --port 8090
+```
+
+Open `http://localhost:8090` and sign in with a sales manager test account.
+This review used a temporary mock on `127.0.0.1:8308` outside the repository.
+If that mock is running in this workspace, set `EXPO_PUBLIC_API_URL` to
+`http://127.0.0.1:8308` and use the test account configured by the mock
+operator. On another machine, use the portal API through the README setup
+procedure. See the README for native targets and installation.
 
 ## Implementation notes
 
+- End-to-end integration with the portal depends on API PR #34 being
+  integrated and deployed to the target environment. Mock checks do not
+  establish that the portal serves those contracts.
+- Compare the video reference in a real browser at 390 × 844 and
+  1920 × 1080. Check the logo, headings, card hierarchy, complete tab labels
+  and independently scrolling content. This comparison remains pending.
+- Complete the manual functional walkthrough for sign-in, both tabs,
+  refresh, offline cache, sign-out and reconnection. Record any further
+  adjustments identified during the visual comparison.
+- Offline web behavior requires the app to be open. It has no service
+  worker for offline reload or startup, and the risk list requires a connection.
 - A new sign-in does not wait for a pending refresh token removal left by an
   expiry or role loss, and a rotated token that fails to save is lost. Both
   need a separate fix.

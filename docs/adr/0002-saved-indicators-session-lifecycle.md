@@ -1,6 +1,6 @@
 ---
 title: ADR-0002
-status: proposed
+status: accepted
 date: 2026-12-10
 owners: [Gabriela]
 tags: [mobile, security, privacy, offline]
@@ -26,6 +26,12 @@ checked when it is read.
 
 Data saved for offline use belongs to the session that saved it and is removed
 when that session ends.
+
+The PM-approved offline behavior is that a previously authenticated manager
+may read saved aggregate indicators while disconnected, with their last update
+date and time. A signed-out user must be online to sign in; there is no offline
+authentication. Customers at risk remain online-only, and reconnection
+revalidates the session.
 
 - Only the aggregate indicators and the time they were saved are stored.
   Customer data is never written to the device.

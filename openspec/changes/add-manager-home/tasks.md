@@ -38,6 +38,16 @@ the minimum implementation; Refactor keeps the same tests green. Use
 - [x] 6.1 Red: tests for the manifest, document tags, absence of a service worker and tab appearance.
 - [x] 6.2 Green: `public/manifest.json`, icons, `src/app/+html.tsx`, `vercel.json` and tab icons and colors.
 - [x] 6.3 Refactor and verify the same tests.
+- [x] 6.4 Align the manager header, indicator and risk cards, two-tab bar,
+      desktop web frame and decorative sign-in SVGs with the approved visual
+      reference. Cover the changes with focused regression tests and export web.
+- [ ] 6.5 Compare the app with the approved prototype in the browser at
+      390 × 844 and 1920 × 1080.
+- [x] 6.6 Apply the video reference to the compact white header, scrollable
+      screen headings, risk card monograms and navy two-tab bar. Validate
+      with the focused tests and final repository gates.
+- [ ] 6.7 Verify the mobile app against the target portal API after API PR #34
+      is integrated and deployed.
 
 ## 7. Consolidation
 
