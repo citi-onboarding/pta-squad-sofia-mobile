@@ -28,6 +28,13 @@ function sources(directory: string): string[] {
 const html = () => renderToStaticMarkup(<Root>content</Root>);
 
 describe("installable web app", () => {
+  it("declares a desktop-only mobile frame that fits the web viewport", () => {
+    const markup = html();
+    expect(markup).toMatch(/@media\s*\(min-width:\s*\d+px\)/);
+    expect(markup).toMatch(/(?:max-)?width:\s*(?:41\d|42\d|430)px/);
+    expect(markup).toMatch(/(?:max-)?height:\s*[^;}]*dvh/);
+  });
+
   it("declares its identity and standalone display", () => {
     expect(json("public/manifest.json")).toMatchObject({
       name: expect.stringContaining("DistriLux"),

@@ -1,16 +1,30 @@
 import { Text, View } from "react-native";
 
-import tokens from "@/styles/tokens";
+import tokens, { colors, radius } from "@/styles/tokens";
 
 export type FigureCardProps = {
   label: string;
   value: string;
   description: string;
+  testID?: string;
 };
 
-export function FigureCard({ label, value, description }: FigureCardProps) {
+export function FigureCard({
+  label,
+  value,
+  description,
+  testID,
+}: FigureCardProps) {
   return (
-    <View className="gap-2 border-t-2 border-primary pt-4">
+    <View
+      testID={testID}
+      className="gap-1.5"
+      style={{
+        backgroundColor: colors.surface,
+        borderRadius: parseFloat(radius.xl),
+        padding: 18,
+      }}
+    >
       <Text className="font-semibold text-sm uppercase text-muted">
         {label}
       </Text>

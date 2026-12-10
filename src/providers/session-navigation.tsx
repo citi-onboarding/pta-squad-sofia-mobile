@@ -1,8 +1,16 @@
 import { Stack, Tabs } from "expo-router";
 import { type Ref } from "react";
-import { type ColorValue, Pressable, View, type ViewStyle } from "react-native";
+import {
+  type ColorValue,
+  Image,
+  Pressable,
+  View,
+  type ViewStyle,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 
+import logo from "@/assets/images/distrilux-logo-on-dark.png";
 import { SignOutAction } from "@/features/auth";
 import { colors, fontFamily } from "@/styles/tokens";
 
@@ -64,8 +72,38 @@ function TabIcon({
   );
 }
 
+function ManagerHeader({
+  firstName,
+  signOut,
+}: {
+  firstName?: string;
+  signOut(): Promise<void>;
+}) {
+  return (
+    <SafeAreaView
+      edges={["top", "left", "right"]}
+      className="border-b border-rule bg-surface"
+    >
+      <View className="flex-row items-center justify-between gap-2 px-[22px] py-1.5">
+        <Image
+          source={logo}
+          accessibilityLabel="DistriLux"
+          accessibilityRole="image"
+          style={{ width: 112, height: 24, tintColor: colors.primary }}
+          resizeMode="contain"
+        />
+        <SignOutAction
+          accountInitial={firstName?.[0] ?? "G"}
+          signOut={signOut}
+        />
+      </View>
+    </SafeAreaView>
+  );
+}
+
 export function ManagerTabs() {
-  const { status, signOut } = useSession();
+  const session = useSession();
+  const { status, signOut } = session;
   if (status !== "authenticated" && status !== "offline") {
     return <SessionEntry />;
   }
@@ -75,19 +113,24 @@ export function ManagerTabs() {
       initialRouteName="inicio"
       backBehavior="initialRoute"
       screenOptions={{
-        headerTitleStyle: {
-          color: colors.primary,
-          fontFamily: fontFamily.display[0],
-        },
-        headerRight: () => (
-          <View className="pr-2">
-            <SignOutAction signOut={signOut} />
-          </View>
+        header: () => (
+          <ManagerHeader
+            firstName={
+              status === "authenticated"
+                ? session.user.name.trim().split(/\s+/)[0]
+                : undefined
+            }
+            signOut={signOut}
+          />
         ),
-        tabBarStyle: { backgroundColor: colors.primary },
+        tabBarStyle: {
+          backgroundColor: colors.primary,
+          borderTopColor: colors.rule,
+        },
+        tabBarLabelPosition: "below-icon",
         tabBarActiveTintColor: colors["on-primary"],
         tabBarInactiveTintColor: colors["on-primary-muted"],
-        tabBarLabelStyle: { fontFamily: fontFamily.semibold[0] },
+        tabBarLabelStyle: { fontFamily: fontFamily.semibold[0], fontSize: 12 },
         tabBarButton: ({ children, style, ref, ...props }) => (
           <Pressable
             {...props}
@@ -105,7 +148,9 @@ export function ManagerTabs() {
         options={{
           title: "Início",
           tabBarAccessibilityLabel: "Início",
-          tabBarIcon: (props) => <TabIcon {...props} path={homeIcon} />,
+          tabBarIcon: (props) => (
+            <TabIcon {...props} size={22} path={homeIcon} />
+          ),
         }}
       />
       <Tabs.Screen
@@ -113,7 +158,9 @@ export function ManagerTabs() {
         options={{
           title: "Clientes em risco",
           tabBarAccessibilityLabel: "Clientes em risco",
-          tabBarIcon: (props) => <TabIcon {...props} path={riskIcon} />,
+          tabBarIcon: (props) => (
+            <TabIcon {...props} size={22} path={riskIcon} />
+          ),
         }}
       />
     </Tabs>

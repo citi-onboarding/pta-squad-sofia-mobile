@@ -118,7 +118,7 @@ describe("manager navigation and sign-out", () => {
     );
   });
 
-  it("shows the active tab with a white label and an orange icon", async () => {
+  it("shows a white active label and an orange icon on the navy tab bar", async () => {
     await mountManager();
     const active = await screen.findByRole("tab", { name: "Início" });
     const inactive = screen.getByRole("tab", { name: "Clientes em risco" });
@@ -133,6 +133,18 @@ describe("manager navigation and sign-out", () => {
       .queryAllByTestId("tab-icon")
       .map((icon) => StyleSheet.flatten(icon.props.style).color);
     expect(iconColors).toContain(colors.accent);
+    let tabBar = active.parent;
+    while (
+      tabBar &&
+      StyleSheet.flatten(tabBar.props.style)?.borderTopColor === undefined
+    ) {
+      tabBar = tabBar.parent;
+    }
+    expect(tabBar).toHaveStyle({
+      backgroundColor: colors.primary,
+      borderTopColor: colors.rule,
+    });
+    expect(active).toBeSelected();
   });
 
   it("opens the protected risk link for a verified manager", async () => {

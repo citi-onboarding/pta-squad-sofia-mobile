@@ -24,10 +24,16 @@ import type { Indicators } from "../types";
 export type HomeScreenProps = UseIndicatorsInput & {
   /** False while the device or the session is offline. */
   online: boolean;
+  managerFirstName?: string;
   onOpenRisk(): void;
 };
 
-export function HomeScreen({ online, onOpenRisk, ...input }: HomeScreenProps) {
+export function HomeScreen({
+  online,
+  onOpenRisk,
+  managerFirstName,
+  ...input
+}: HomeScreenProps) {
   const { fresh, saved, failure, refreshing, retry, refresh } =
     useIndicators(input);
   const offline = !input.sample && (!online || failure === "network");
@@ -40,11 +46,29 @@ export function HomeScreen({ online, onOpenRisk, ...input }: HomeScreenProps) {
     <SafeAreaView className="flex-1 bg-background" edges={["left", "right"]}>
       <ScrollView
         testID="manager-home-scroll"
-        contentContainerClassName="gap-6 p-6"
+        contentContainerClassName="gap-4 px-[22px] py-5"
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={refresh} />
         }
       >
+        <View className="gap-1">
+          {data && (
+            <Text className="font-sans text-sm text-muted">{`Atualizado em ${
+              data.lastSuccessfulSyncAt
+                ? formatInstantDateTime(data.lastSuccessfulSyncAt)
+                : "—"
+            }`}</Text>
+          )}
+          <Text
+            accessibilityRole="header"
+            className="font-display text-[34px] leading-[38px] text-primary"
+          >
+            Esta semana
+          </Text>
+          {managerFirstName && (
+            <Text className="font-sans text-sm text-muted">{`Olá, ${managerFirstName}`}</Text>
+          )}
+        </View>
         {input.sample && <Banner tone="status" message="Dados de exemplo" />}
         {offline && (
           <Banner
@@ -102,9 +126,6 @@ function Figures({
   const risk = calculated
     ? String(data.atRiskCustomers)
     : "Risco ainda não calculado";
-  const synced = data.lastSuccessfulSyncAt
-    ? formatInstantDateTime(data.lastSuccessfulSyncAt)
-    : "—";
 
   return (
     <>
@@ -116,6 +137,7 @@ function Figures({
       </Text>
       <View testID="figure-sales">
         <FigureCard
+          testID="weekly-sales-card"
           label="Vendas da semana"
           value={formatCents(data.salesCents)}
           description={`${percentChange(data.salesCents, data.previousSalesCents)} sobre a semana anterior`}
@@ -141,7 +163,6 @@ function Figures({
           description={calculated ? "Toque para ver a lista" : risk}
         />
       </Pressable>
-      <Text className="font-sans text-sm text-muted">{`Atualizado em ${synced}`}</Text>
     </>
   );
 }

@@ -39,6 +39,16 @@ NOT be shown.
 - **THEN** the app shows "Risco ainda não calculado" without a date
 - **AND** it does not state that no customer is at risk
 
+### Requirement: Risk customer card appearance
+
+Risk customers SHALL appear in white, rounded cards using the shared theme.
+
+#### Scenario: A risk card is displayed
+
+- **WHEN** a risk customer is displayed
+- **THEN** the card shows a monogram derived from the customer name on the left and an Alto or Médio indicator using the theme status colors on the right
+- **AND** the center emphasizes the customer name and shows the risk reason and the seller name when available without adding fields outside the portal contract
+
 ### Requirement: Loading and failure states
 
 The app SHALL show when the list is pending and offer a retry when it cannot

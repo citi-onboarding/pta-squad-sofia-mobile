@@ -195,11 +195,50 @@ address, and SHALL include no third-party script.
 
 ### Requirement: Manager tab appearance
 
-The two tabs SHALL use a navy bar, and the active tab SHALL show a white label
-with an orange icon.
+The two tabs SHALL use a navy bar with centered icons above their labels.
+The active tab SHALL show a white label and an orange icon. The inactive
+tab SHALL use the muted tone for navy surfaces.
 
 #### Scenario: A tab is active
 
 - **WHEN** the manager is on one of the two tabs
 - **THEN** its label is white and its icon orange on the navy bar
 - **AND** each tab keeps its accessible name and a target of at least 44 by 44
+- **AND** the labels remain fully visible within the app frame
+
+### Requirement: Manager app visual presentation
+
+The manager app SHALL use the approved mobile design and the shared DistriLux
+theme across sign-in, weekly indicators, and customers at risk.
+
+#### Scenario: The manager opens either tab
+
+- **WHEN** a manager opens the weekly indicators or risk list
+- **THEN** a compact, safe-area-aware white header shows the small, uncropped DistriLux logo on the left and a circular navy manager account action on the right
+- **AND** the heading is navy and reads "Esta semana" for weekly indicators or "Clientes em risco" for the list
+- **AND** the heading is in the content, below the update information when available, on a light gray background
+- **AND** weekly indicators greet the manager by first name when it is available
+- **AND** the account action provides accessible sign-out
+
+#### Scenario: The manager scrolls either tab
+
+- **WHEN** the content is taller than the viewport
+- **THEN** only the content scrolls and the top bar and bottom navigation remain visible
+
+#### Scenario: Weekly indicators are displayed
+
+- **WHEN** weekly indicators are available
+- **THEN** white rounded cards emphasize weekly sales and show overdue and at-risk counts with uppercase labels, tabular values and muted descriptions
+- **AND** the at-risk card is visually identifiable as a link to the list and the last update remains visible
+
+#### Scenario: The web viewport changes size
+
+- **WHEN** the web app is displayed in a desktop viewport
+- **THEN** it is centered in a rounded navy frame about 410 to 430 pixels wide within the viewport height
+- **AND** a narrow web viewport uses the full screen without the frame or horizontal overflow
+- **AND** native platforms retain full-screen presentation
+
+#### Scenario: Sign-in artwork is rendered on web
+
+- **WHEN** the app renders the preserved decorative sign-in artwork
+- **THEN** it is hidden from assistive technology and does not emit invalid DOM attributes

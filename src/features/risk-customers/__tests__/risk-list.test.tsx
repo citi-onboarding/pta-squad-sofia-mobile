@@ -4,9 +4,16 @@ import { getMockContext } from "expo-router/testing-library";
 import * as SecureStore from "expo-secure-store";
 
 import { jsonResponse, mockFetch, type FakeResponse } from "@test/mocks/http";
-import { act, fireEvent, renderWithProviders, screen } from "@test/render";
+import {
+  act,
+  fireEvent,
+  renderWithProviders,
+  screen,
+  within,
+} from "@test/render";
 
 import { sessionStore } from "@/services/session";
+import { colors } from "@/styles/tokens";
 
 jest.mock("@/styles/global.css", () => ({}));
 
@@ -130,6 +137,39 @@ beforeEach(async () => {
 });
 
 describe("customers at risk", () => {
+  it("puts the navy risk heading below the update information in the scrollable list", async () => {
+    await open();
+
+    await screen.findByText(first.customerName);
+    const content = within(screen.getByTestId("risk-list"));
+    const heading = content.getByRole("header", {
+      name: "Clientes em risco",
+    });
+    expect(heading).toHaveStyle({ color: colors.primary });
+    const updated = content.getByText(/^Atualizado em /);
+    const text = content.getAllByText(/Clientes em risco|Atualizado em/);
+    expect(text.indexOf(updated)).toBeLessThan(text.indexOf(heading));
+    expect(
+      content.queryByRole("tab", { name: "Clientes em risco" }),
+    ).toBeNull();
+  });
+
+  it("uses a rounded risk card with a customer monogram and risk status", async () => {
+    await open();
+
+    const card = await screen.findByTestId("risk-item-C0099");
+    expect(card).toHaveStyle({
+      backgroundColor: "#FFFFFF",
+      borderRadius: 18,
+      padding: 18,
+    });
+    expect(
+      within(card).getByText("CM", { includeHiddenElements: true }),
+    ).toBeOnTheScreen();
+    expect(within(card).getByText(first.customerName)).toBeOnTheScreen();
+    expect(within(card).getByText("Alto")).toBeOnTheScreen();
+  });
+
   it("lists the customers in the portal order with the calculation day", async () => {
     await open();
 

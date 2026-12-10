@@ -162,6 +162,41 @@ beforeEach(async () => {
 });
 
 describe("weekly indicators", () => {
+  it("puts the weekly heading and update information in the scrollable content", async () => {
+    await open();
+
+    await screen.findByText("R$ 184.523,00");
+    const content = within(screen.getByTestId("manager-home-scroll"));
+    const heading = content.getByRole("header", { name: "Esta semana" });
+    const updated = content.getByText("Atualizado em 06/12, 11:02");
+    const text = content.getAllByText(/Esta semana|Atualizado em/);
+    expect(text.indexOf(updated)).toBeLessThan(text.indexOf(heading));
+    expect(screen.getByText("Olá, Fixture")).toBeOnTheScreen();
+    const logo = screen.getByLabelText("DistriLux");
+    expect(logo.props.resizeMode).toBe("contain");
+    expect(content.queryByLabelText("DistriLux")).toBeNull();
+    expect(content.queryByRole("tab", { name: "Início" })).toBeNull();
+    const account = screen.getByRole("button", { name: "Conta" });
+    expect(account).toHaveStyle({ minHeight: 44, minWidth: 44 });
+    expect(content.queryByRole("button", { name: "Conta" })).toBeNull();
+    await fireEvent.press(account);
+    expect(screen.getByRole("button", { name: "Sair" })).toBeOnTheScreen();
+  });
+
+  it("presents weekly sales in a rounded white card with tabular figures", async () => {
+    await open();
+
+    const value = await screen.findByText("R$ 184.523,00");
+    const card = screen.getByTestId("weekly-sales-card");
+    expect(card).toHaveStyle({
+      backgroundColor: "#FFFFFF",
+      borderRadius: 18,
+      padding: 18,
+    });
+    expect(value).toHaveStyle({ fontVariant: ["tabular-nums"] });
+    expect(figure("sales").getByText("Vendas da semana")).toBeOnTheScreen();
+  });
+
   it("shows a placeholder while the first response is pending", async () => {
     const pending = deferred();
     portal.indicators = pending.reply;

@@ -1,10 +1,16 @@
 import { useState } from "react";
-import { Modal, Text, View } from "react-native";
+import { Modal, Pressable, Text, View } from "react-native";
 
 import { Button } from "@/shared/components";
 import { colors } from "@/styles/tokens";
 
-export function SignOutAction({ signOut }: { signOut(): Promise<void> }) {
+export function SignOutAction({
+  signOut,
+  accountInitial,
+}: {
+  signOut(): Promise<void>;
+  accountInitial?: string;
+}) {
   const [confirming, setConfirming] = useState(false);
   const cancel = () => setConfirming(false);
 
@@ -15,11 +21,39 @@ export function SignOutAction({ signOut }: { signOut(): Promise<void> }) {
 
   return (
     <>
-      <Button
-        label="Sair"
-        variant="ghost"
-        onPress={() => setConfirming(true)}
-      />
+      {accountInitial && (
+        <View className="flex-row items-center gap-1">
+          {!confirming && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Sair"
+              className="items-center justify-center rounded-pill bg-surface px-3"
+              style={{ minHeight: 44, minWidth: 44 }}
+              onPress={() => setConfirming(true)}
+            >
+              <Text className="font-semibold text-sm text-primary">Sair</Text>
+            </Pressable>
+          )}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Conta"
+            className="items-center justify-center rounded-pill bg-primary"
+            style={{ minHeight: 44, minWidth: 44 }}
+            onPress={() => setConfirming(true)}
+          >
+            <Text className="font-semibold text-on-primary">
+              {accountInitial.toUpperCase()}
+            </Text>
+          </Pressable>
+        </View>
+      )}
+      {!accountInitial && (
+        <Button
+          label="Sair"
+          variant="ghost"
+          onPress={() => setConfirming(true)}
+        />
+      )}
       <Modal
         visible={confirming}
         transparent
