@@ -67,6 +67,16 @@ describe("indicator cache", () => {
     await expect(cache.load()).resolves.toStrictEqual({ indicators, savedAt });
   });
 
+  it("propagates a storage write failure", async () => {
+    const { storage, cache } = setup();
+    storage.setItem.mockRejectedValueOnce(new Error("Storage failure."));
+
+    await expect(cache.save(indicators, cache.scope())).rejects.toThrow(
+      "Storage failure.",
+    );
+    expect(storage.setItem).toHaveBeenCalledWith(key, expect.any(String));
+  });
+
   it.each([
     ["text that is not JSON", "{"],
     ["no indicators", JSON.stringify({ savedAt })],

@@ -36,18 +36,25 @@ export function useIndicators({
     if (sample || !canRequest) return;
     // Captured before requesting, so an ended session cannot save the answer.
     const scope = indicatorsCache.scope();
+    let data: Indicators;
     try {
-      const data = await indicatorsService.getIndicators(request);
-      setFresh(data);
-      setFailure(undefined);
-      await indicatorsCache.save(data, scope);
-      setSaved(await indicatorsCache.load());
+      data = await indicatorsService.getIndicators(request);
     } catch (error) {
       setFailure(
         error instanceof HttpError && error.isNetworkError
           ? "network"
           : "other",
       );
+      return;
+    }
+
+    setFresh(data);
+    setFailure(undefined);
+    try {
+      await indicatorsCache.save(data, scope);
+      setSaved(await indicatorsCache.load());
+    } catch {
+      // Keep the fresh indicators when local persistence is unavailable.
     }
   }, [canRequest, request, sample]);
 

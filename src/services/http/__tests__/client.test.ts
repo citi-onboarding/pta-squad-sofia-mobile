@@ -39,6 +39,31 @@ describe("httpClient", () => {
     );
   });
 
+  it.each(["http://other.api/route", "https://other.api/route"])(
+    "leaves absolute HTTP URL %s untouched",
+    async (url) => {
+      fetchMock.mockResolvedValueOnce(jsonResponse({}));
+
+      await httpClient.get(url);
+
+      expect(fetchMock).toHaveBeenCalledWith(url, expect.anything());
+    },
+  );
+
+  it.each(["httpx-not-a-url", "http/relative"])(
+    "treats %s as a relative path",
+    async (path) => {
+      fetchMock.mockResolvedValueOnce(jsonResponse({}));
+
+      await httpClient.get(path);
+
+      expect(fetchMock).toHaveBeenCalledWith(
+        `${env.apiBaseUrl}${path}`,
+        expect.anything(),
+      );
+    },
+  );
+
   it("returns the parsed JSON", async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse({ id: 7, title: "Hello" }));
 
