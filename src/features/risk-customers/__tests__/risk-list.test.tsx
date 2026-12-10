@@ -137,24 +137,33 @@ beforeEach(async () => {
 });
 
 describe("customers at risk", () => {
-  it("puts the navy risk heading below the update information in the scrollable list", async () => {
+  it("shows the risk heading in the navy header and one calculation date in the list", async () => {
     await open();
 
     await screen.findByText(first.customerName);
     const content = within(screen.getByTestId("risk-list"));
-    const heading = content.getByRole("header", {
+    expect(
+      content.queryByRole("header", { name: "Clientes em risco" }),
+    ).toBeNull();
+    const header = within(screen.getByTestId("manager-header"));
+    const heading = header.getByRole("header", {
       name: "Clientes em risco",
     });
-    expect(heading).toHaveStyle({ color: colors.primary });
-    const updated = content.getByText(/^Atualizado em /);
-    const text = content.getAllByText(/Clientes em risco|Atualizado em/);
-    expect(text.indexOf(updated)).toBeLessThan(text.indexOf(heading));
+    expect(heading).toHaveStyle({ color: colors["on-primary"] });
+    const calculated = content.getByText("Risco calculado em 01/12");
+    const ordered = content.getAllByText(
+      /Risco calculado em|Construtora Maracatu/,
+    );
+    expect(ordered.indexOf(calculated)).toBeLessThan(
+      ordered.indexOf(content.getByText(first.customerName)),
+    );
+    expect(content.queryByText(/^Atualizado em /)).toBeNull();
     expect(
       content.queryByRole("tab", { name: "Clientes em risco" }),
     ).toBeNull();
   });
 
-  it("uses a rounded risk card with a customer monogram and risk status", async () => {
+  it("groups the customer and severity in a rounded card above the details", async () => {
     await open();
 
     const card = await screen.findByTestId("risk-item-C0099");
@@ -163,11 +172,12 @@ describe("customers at risk", () => {
       borderRadius: 18,
       padding: 18,
     });
-    expect(
-      within(card).getByText("CM", { includeHiddenElements: true }),
-    ).toBeOnTheScreen();
-    expect(within(card).getByText(first.customerName)).toBeOnTheScreen();
-    expect(within(card).getByText("Alto")).toBeOnTheScreen();
+    const customer = within(card).getByText(first.customerName);
+    const top = within(customer.parent!);
+    expect(top.getByText("Alto")).toBeOnTheScreen();
+    expect(top.queryByText(first.reason)).toBeNull();
+    expect(within(card).getByText(first.reason)).toBeOnTheScreen();
+    expect(within(card).getByText(first.sellerName)).toBeOnTheScreen();
   });
 
   it("lists the customers in the portal order with the calculation day", async () => {

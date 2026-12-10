@@ -75,6 +75,7 @@ async function mountManager(path = "/") {
 }
 
 async function openConfirmation() {
+  await fireEvent.press(await screen.findByRole("button", { name: "Conta" }));
   await fireEvent.press(await screen.findByRole("button", { name: "Sair" }));
   expect(screen.getByText("Sair do app?")).toBeOnTheScreen();
   return within(screen.getByTestId("sign-out-confirmation"));
@@ -118,16 +119,16 @@ describe("manager navigation and sign-out", () => {
     );
   });
 
-  it("shows a white active label and an orange icon on the navy tab bar", async () => {
+  it("shows a navy active label and an orange icon on the white two-tab bar", async () => {
     await mountManager();
     const active = await screen.findByRole("tab", { name: "Início" });
     const inactive = screen.getByRole("tab", { name: "Clientes em risco" });
 
     expect(within(active).getByText("Início")).toHaveStyle({
-      color: colors["on-primary"],
+      color: colors.primary,
     });
     expect(within(inactive).getByText("Clientes em risco")).toHaveStyle({
-      color: colors["on-primary-muted"],
+      color: colors.muted,
     });
     const iconColors = within(active)
       .queryAllByTestId("tab-icon")
@@ -141,10 +142,34 @@ describe("manager navigation and sign-out", () => {
       tabBar = tabBar.parent;
     }
     expect(tabBar).toHaveStyle({
-      backgroundColor: colors.primary,
+      backgroundColor: colors.surface,
       borderTopColor: colors.rule,
     });
     expect(active).toBeSelected();
+    expect(screen.getAllByRole("tab")).toHaveLength(2);
+  });
+
+  it("shows the white circular account avatar with a full touch target", async () => {
+    await mountManager();
+    const account = await screen.findByRole("button", { name: "Conta" });
+    expect(account).toHaveStyle({ minHeight: 44, minWidth: 44 });
+    expect(account).toHaveStyle({
+      backgroundColor: colors.surface,
+      borderRadius: 999,
+    });
+  });
+
+  it("opens the account menu before asking for sign-out confirmation", async () => {
+    await mountManager();
+    await fireEvent.press(await screen.findByRole("button", { name: "Conta" }));
+
+    expect(screen.queryByTestId("sign-out-confirmation")).toBeNull();
+    const exit = screen.getByRole("button", { name: "Sair" });
+    expect(exit).toBeOnTheScreen();
+    await fireEvent.press(exit);
+    expect(
+      screen.getByRole("dialog", { name: "Sair do app?" }),
+    ).toBeOnTheScreen();
   });
 
   it("opens the protected risk link for a verified manager", async () => {

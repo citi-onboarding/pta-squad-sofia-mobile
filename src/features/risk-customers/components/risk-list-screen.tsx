@@ -2,7 +2,7 @@ import { ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Banner, EmptyState, StatusBadge } from "@/shared/components";
-import { formatInstantDateTime, formatInstantDay } from "@/shared/utils";
+import { formatInstantDay } from "@/shared/utils";
 import { colors, radius } from "@/styles/tokens";
 
 import {
@@ -25,23 +25,6 @@ export function RiskListScreen({ online, ...input }: RiskListScreenProps) {
         testID="risk-list"
         contentContainerClassName="gap-4 px-[22px] py-5"
       >
-        <View className="gap-1">
-          {!offline && data?.calculatedAt && (
-            <Text className="font-sans text-sm text-muted">
-              {`Atualizado em ${formatInstantDateTime(data.calculatedAt)}`}
-            </Text>
-          )}
-          <Text
-            accessibilityRole="header"
-            className="font-display text-[34px] leading-[38px]"
-            style={{ color: colors.primary }}
-          >
-            Clientes em risco
-          </Text>
-          <Text className="font-sans text-sm text-muted">
-            Acompanhe os clientes com risco alto ou médio.
-          </Text>
-        </View>
         {offline ? (
           <Banner
             tone="offline"
@@ -62,7 +45,7 @@ export function RiskListScreen({ online, ...input }: RiskListScreenProps) {
           />
         ) : (
           <>
-            <Text className="font-semibold text-base text-primary">
+            <Text className="font-sans text-sm text-muted">
               {`Risco calculado em ${formatInstantDay(data.calculatedAt)}`}
             </Text>
             {data.items.length === 0 ? (
@@ -84,41 +67,29 @@ export function RiskListScreen({ online, ...input }: RiskListScreenProps) {
 
 function Customer({ item }: { item: RiskCustomer }) {
   const high = item.band === "HIGH";
-  const initials = item.customerName
-    .trim()
-    .split(/\s+/, 2)
-    .map((word) => Array.from(word)[0] ?? "")
-    .join("")
-    .toLocaleUpperCase("pt-BR");
   return (
     <View
       testID={`risk-item-${item.customerCode}`}
-      className="flex-row items-start gap-2"
+      className="gap-2"
       style={{
         backgroundColor: colors.surface,
         borderRadius: parseFloat(radius.xl),
         padding: 18,
       }}
     >
-      <View
-        aria-hidden
-        className="h-9 w-9 items-center justify-center rounded-pill bg-fill-subtle"
-      >
-        <Text className="font-semibold text-xs text-primary">{initials}</Text>
-      </View>
-      <View className="min-w-0 flex-1 gap-1">
-        <Text className="font-semibold text-base text-primary">
+      <View className="flex-row items-start justify-between gap-2">
+        <Text className="min-w-0 flex-1 font-semibold text-base text-primary">
           {item.customerName}
         </Text>
-        <Text className="font-sans text-sm text-muted">{item.reason}</Text>
-        <Text className="font-sans text-xs text-muted">
-          {item.sellerName ?? "Sem vendedor"}
-        </Text>
+        <StatusBadge
+          label={high ? "Alto" : "Médio"}
+          tone={high ? "error" : "attention"}
+        />
       </View>
-      <StatusBadge
-        label={high ? "Alto" : "Médio"}
-        tone={high ? "error" : "attention"}
-      />
+      <Text className="font-sans text-sm text-ink">{item.reason}</Text>
+      <Text className="font-sans text-xs text-muted">
+        {item.sellerName ?? "Sem vendedor"}
+      </Text>
     </View>
   );
 }

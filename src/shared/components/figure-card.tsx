@@ -6,6 +6,7 @@ export type FigureCardProps = {
   label: string;
   value: string;
   description: string;
+  period?: string;
   testID?: string;
 };
 
@@ -13,6 +14,7 @@ export function FigureCard({
   label,
   value,
   description,
+  period,
   testID,
 }: FigureCardProps) {
   return (
@@ -25,9 +27,14 @@ export function FigureCard({
         padding: 18,
       }}
     >
-      <Text className="font-semibold text-sm uppercase text-muted">
-        {label}
-      </Text>
+      <View className="flex-row flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
+        <Text className="font-semibold text-xs uppercase tracking-wider text-muted">
+          {label}
+        </Text>
+        {period && (
+          <Text className="font-semibold text-xs text-muted">{period}</Text>
+        )}
+      </View>
       <Text className="text-primary" style={tokens.typography.figure}>
         {value}
       </Text>

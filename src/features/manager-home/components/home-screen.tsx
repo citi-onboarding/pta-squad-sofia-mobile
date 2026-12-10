@@ -24,16 +24,10 @@ import type { Indicators } from "../types";
 export type HomeScreenProps = UseIndicatorsInput & {
   /** False while the device or the session is offline. */
   online: boolean;
-  managerFirstName?: string;
   onOpenRisk(): void;
 };
 
-export function HomeScreen({
-  online,
-  onOpenRisk,
-  managerFirstName,
-  ...input
-}: HomeScreenProps) {
+export function HomeScreen({ online, onOpenRisk, ...input }: HomeScreenProps) {
   const { fresh, saved, failure, refreshing, retry, refresh } =
     useIndicators(input);
   const offline = !input.sample && (!online || failure === "network");
@@ -51,24 +45,6 @@ export function HomeScreen({
           <RefreshControl refreshing={refreshing} onRefresh={refresh} />
         }
       >
-        <View className="gap-1">
-          {data && (
-            <Text className="font-sans text-sm text-muted">{`Atualizado em ${
-              data.lastSuccessfulSyncAt
-                ? formatInstantDateTime(data.lastSuccessfulSyncAt)
-                : "—"
-            }`}</Text>
-          )}
-          <Text
-            accessibilityRole="header"
-            className="font-display text-[34px] leading-[38px] text-primary"
-          >
-            Esta semana
-          </Text>
-          {managerFirstName && (
-            <Text className="font-sans text-sm text-muted">{`Olá, ${managerFirstName}`}</Text>
-          )}
-        </View>
         {input.sample && <Banner tone="status" message="Dados de exemplo" />}
         {offline && (
           <Banner
@@ -94,7 +70,16 @@ export function HomeScreen({
             action={{ label: "Tentar de novo", onPress: () => void retry() }}
           />
         )}
-        {data && <Figures data={data} onOpenRisk={onOpenRisk} />}
+        {data && (
+          <>
+            <Text className="font-sans text-sm text-muted">{`Atualizado em ${
+              data.lastSuccessfulSyncAt
+                ? formatInstantDateTime(data.lastSuccessfulSyncAt)
+                : "—"
+            }`}</Text>
+            <Figures data={data} onOpenRisk={onOpenRisk} />
+          </>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -129,16 +114,11 @@ function Figures({
 
   return (
     <>
-      <Text
-        accessibilityRole="header"
-        className="font-semibold text-base text-primary"
-      >
-        {`Semana de ${formatCalendarDay(data.week.start)} a ${formatCalendarDay(data.week.end)}`}
-      </Text>
       <View testID="figure-sales">
         <FigureCard
           testID="weekly-sales-card"
           label="Vendas da semana"
+          period={`Semana de ${formatCalendarDay(data.week.start)} a ${formatCalendarDay(data.week.end)}`}
           value={formatCents(data.salesCents)}
           description={`${percentChange(data.salesCents, data.previousSalesCents)} sobre a semana anterior`}
         />

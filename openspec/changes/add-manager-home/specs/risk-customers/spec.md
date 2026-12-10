@@ -46,8 +46,9 @@ Risk customers SHALL appear in white, rounded cards using the shared theme.
 #### Scenario: A risk card is displayed
 
 - **WHEN** a risk customer is displayed
-- **THEN** the card shows a monogram derived from the customer name on the left and an Alto or Médio indicator using the theme status colors on the right
-- **AND** the center emphasizes the customer name and shows the risk reason and the seller name when available without adding fields outside the portal contract
+- **THEN** the card aligns the customer name and an Alto or Médio indicator using the theme status colors in its top row
+- **AND** the risk reason and the seller name when available appear below the top row without adding fields outside the portal contract
+- **AND** the calculation date appears above the cards as "Risco calculado em dd/mm"
 
 ### Requirement: Loading and failure states
 

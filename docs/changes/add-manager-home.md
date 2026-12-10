@@ -24,12 +24,15 @@ export installable.
   one operation at a time and a generation that rejects stale writes.
 - Network state from NetInfo and one quiet session check on reconnection.
 - Web manifest, icons, document tags, `vercel.json` and tab icons and colors.
-- The manager app follows the approved video reference: a compact white
-  header with a proportional logo and a navy account avatar, navy titles and
-  update information within the scrolling content, and a fixed navy tab bar.
-  Risk cards show a customer monogram, details and severity. The two tabs
-  remain accessible, with a white active label and an orange active icon.
-  Desktop web centers the app in a 420-pixel frame. Narrow web and native
+- The manager app follows the official `appScreen()` prototype. The navy
+  header contains the proportional white logo, orange circle, screen title
+  and circular white account avatar. The home header also has the greeting.
+  Conta opens a menu, and Sair opens the existing confirmation.
+- The sales card groups the period, monetary value and comparison. The risk
+  list shows one calculation date before the cards, and each card aligns
+  customer name and severity above the details. The fixed white bar keeps
+  two tabs with a navy active label and an orange active icon.
+- Desktop web centers the app in a 420-pixel frame. Narrow web and native
   layouts remain full screen.
 - A local cache failure leaves fresh indicators visible without a query
   error. The HTTP client recognizes valid absolute HTTP and HTTPS URLs
@@ -55,9 +58,9 @@ export installable.
 - **Platforms.** Android, iOS and web. A new native build is required for
   `@react-native-community/netinfo` 12.0.1 and
   `@react-native-async-storage/async-storage` 2.2.0.
-- **API.** `GET /api/v1/app/indicators` and `GET /api/v1/risk/customers`. The
-  indicators endpoint was not on the API `develop` branch when this was
-  written, so a published app shows the error state until it is deployed.
+- **API.** `GET /api/v1/app/indicators` and `GET /api/v1/risk/customers`.
+  API PR #34 is merged. Availability and behavior in the target deployment
+  remain to be verified.
 - **Authentication.** The session provider gained cache removal, the offline
   verification and a sign-out that attempts every step. Sign-out waits for a
   verification in progress, up to the request timeout.
@@ -82,13 +85,24 @@ Run on 2026-12-10, in a copy outside OneDrive unless noted.
 
 PR #8 follow-up checks in the working checkout:
 
+GitHub Actions did not start the quality job for `32bd547`. GitHub
+attributed the failure to account billing or a spending limit. The results
+below record local executions.
+
 | Command or check                       | Result                                                                                                                                                                                                                     |
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pnpm format:check`                    | Passed.                                                                                                                                                                                                                    |
-| `pnpm verify`                          | Typecheck and ESLint passed. Jest passed 248 tests in 25 suites. Tooling passed 18 tests. Strict OpenSpec passed 5 items, and skill discovery passed. Jest reported a worker that did not exit gracefully.                 |
+| Focused Jest suites                    | 47 tests passed across manager navigation, home and risk list, including the seven Red scenarios and four offline regressions.                                                                                             |
+| `pnpm verify`                          | Typecheck and ESLint passed. Jest passed 250 tests in 25 suites. Tooling passed 18 tests. Strict OpenSpec passed 5 items, and skill discovery passed. Jest reported a worker that did not exit gracefully.                 |
 | `pnpm exec expo export --platform web` | The first visual Green export passed with seven static routes. The video follow-up was served through Metro.                                                                                                               |
 | Local Metro and mock API               | Metro status and the app document returned HTTP 200. The app document contained the 420-pixel frame rule. The mock returned the expected HTTP 401 for an unauthenticated current-user request and allowed the Expo origin. |
-| Visual comparison                      | Pending manual review at 390 × 844 and 1920 × 1080.                                                                                                                                                                        |
+| Visual comparison                      | Chromium captures from the final visual Green show the home and risk list with the mock API alongside the local `appScreen()` at 390 × 844 and 1920 × 1080. Both tab labels fit and neither viewport scrolls horizontally. |
+
+The Green capture set contains `app-home-<size>.png`, `app-risk-<size>.png`,
+`prototype-inicio-<size>.png` and `prototype-risco-<size>.png`. The final
+frames measure 390 and 420 CSS pixels respectively. The browser check also
+opened Conta, selected Sair and cancelled the confirmation at both sizes.
+The full manual walkthrough and native device checks remain pending.
 
 ## Related artifacts
 
@@ -125,12 +139,12 @@ procedure. See the README for native targets and installation.
 
 ## Implementation notes
 
-- End-to-end integration with the portal depends on API PR #34 being
-  integrated and deployed to the target environment. Mock checks do not
-  establish that the portal serves those contracts.
-- Compare the video reference in a real browser at 390 × 844 and
-  1920 × 1080. Check the logo, headings, card hierarchy, complete tab labels
-  and independently scrolling content. This comparison remains pending.
+- Validate end-to-end against the target portal deployment with the
+  integrated API PR #34. The visual check used a mock.
+- The prototype includes Avisos, orders and seller breakdowns, and additional
+  risk and contact information. This delivery keeps the two approved tabs
+  and uses the existing mobile contracts. The additional features remain
+  outside this change.
 - Complete the manual functional walkthrough for sign-in, both tabs,
   refresh, offline cache, sign-out and reconnection. Record any further
   adjustments identified during the visual comparison.
@@ -139,6 +153,5 @@ procedure. See the README for native targets and installation.
 - A new sign-in does not wait for a pending refresh token removal left by an
   expiry or role loss, and a rotated token that fails to save is lost. Both
   need a separate fix.
-- The service worker requested by a later checklist is pending a decision.
 - `add-manager-sign-in` must be archived first; the `auth` requirements added
   here then need to become modifications of its offline and empty-tab ones.

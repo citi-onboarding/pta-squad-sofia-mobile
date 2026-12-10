@@ -3,16 +3,21 @@ import { type Ref } from "react";
 import {
   type ColorValue,
   Image,
+  Platform,
   Pressable,
+  Text,
   View,
   type ViewStyle,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 
 import logo from "@/assets/images/distrilux-logo-on-dark.png";
 import { SignOutAction } from "@/features/auth";
-import { colors, fontFamily } from "@/styles/tokens";
+import { colors, fontFamily, radius } from "@/styles/tokens";
 
 import { SessionEntry } from "./session-entry";
 import { useSession } from "./session-provider";
@@ -73,29 +78,63 @@ function TabIcon({
 }
 
 function ManagerHeader({
+  home,
   firstName,
   signOut,
 }: {
+  home: boolean;
   firstName?: string;
   signOut(): Promise<void>;
 }) {
   return (
     <SafeAreaView
+      testID="manager-header"
       edges={["top", "left", "right"]}
-      className="border-b border-rule bg-surface"
+      className="overflow-hidden"
+      style={{ backgroundColor: colors.primary }}
     >
-      <View className="flex-row items-center justify-between gap-2 px-[22px] py-1.5">
-        <Image
-          source={logo}
-          accessibilityLabel="DistriLux"
-          accessibilityRole="image"
-          style={{ width: 112, height: 24, tintColor: colors.primary }}
-          resizeMode="contain"
-        />
-        <SignOutAction
-          accountInitial={firstName?.[0] ?? "G"}
-          signOut={signOut}
-        />
+      <View
+        testID="manager-header-accent"
+        aria-hidden
+        className="absolute -right-[90px] -top-[70px] h-[200px] w-[200px]"
+        style={{
+          pointerEvents: "none",
+          backgroundColor: colors.accent,
+          borderRadius: parseFloat(radius.pill),
+        }}
+      />
+      <View className="gap-2 px-[22px] pb-[26px] pt-[18px]">
+        <View className="flex-row items-center justify-between">
+          <Image
+            source={logo}
+            accessibilityLabel="DistriLux"
+            accessibilityRole="image"
+            style={{
+              width: 106,
+              height: 22,
+              tintColor:
+                Platform.OS === "web" ? undefined : colors["on-primary"],
+            }}
+            tintColor={Platform.OS === "web" ? colors["on-primary"] : undefined}
+            resizeMode="contain"
+          />
+          <SignOutAction
+            accountInitial={firstName?.[0] ?? "G"}
+            signOut={signOut}
+          />
+        </View>
+        {home && firstName && (
+          <Text className="font-sans text-sm text-on-primary-muted">
+            {`Olá, ${firstName}`}
+          </Text>
+        )}
+        <Text
+          accessibilityRole="header"
+          className="font-display text-[34px] leading-[38px]"
+          style={{ color: colors["on-primary"] }}
+        >
+          {home ? "Esta semana" : "Clientes em risco"}
+        </Text>
       </View>
     </SafeAreaView>
   );
@@ -103,6 +142,7 @@ function ManagerHeader({
 
 export function ManagerTabs() {
   const session = useSession();
+  const { bottom } = useSafeAreaInsets();
   const { status, signOut } = session;
   if (status !== "authenticated" && status !== "offline") {
     return <SessionEntry />;
@@ -113,8 +153,9 @@ export function ManagerTabs() {
       initialRouteName="inicio"
       backBehavior="initialRoute"
       screenOptions={{
-        header: () => (
+        header: ({ route }) => (
           <ManagerHeader
+            home={route.name === "inicio"}
             firstName={
               status === "authenticated"
                 ? session.user.name.trim().split(/\s+/)[0]
@@ -124,12 +165,13 @@ export function ManagerTabs() {
           />
         ),
         tabBarStyle: {
-          backgroundColor: colors.primary,
+          backgroundColor: colors.surface,
           borderTopColor: colors.rule,
+          height: 62 + bottom,
         },
         tabBarLabelPosition: "below-icon",
-        tabBarActiveTintColor: colors["on-primary"],
-        tabBarInactiveTintColor: colors["on-primary-muted"],
+        tabBarActiveTintColor: colors.primary,
+        tabBarInactiveTintColor: colors.muted,
         tabBarLabelStyle: { fontFamily: fontFamily.semibold[0], fontSize: 12 },
         tabBarButton: ({ children, style, ref, ...props }) => (
           <Pressable

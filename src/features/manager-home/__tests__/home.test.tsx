@@ -15,6 +15,7 @@ import {
 import { env } from "@/config/env";
 import { sessionStore } from "@/services/session";
 import { formatInstantDateTime } from "@/shared/utils";
+import { colors } from "@/styles/tokens";
 
 jest.mock("@/styles/global.css", () => ({}));
 
@@ -162,25 +163,34 @@ beforeEach(async () => {
 });
 
 describe("weekly indicators", () => {
-  it("puts the weekly heading and update information in the scrollable content", async () => {
+  it("groups the weekly heading and greeting with the white logo in the navy header", async () => {
     await open();
 
     await screen.findByText("R$ 184.523,00");
     const content = within(screen.getByTestId("manager-home-scroll"));
-    const heading = content.getByRole("header", { name: "Esta semana" });
-    const updated = content.getByText("Atualizado em 06/12, 11:02");
-    const text = content.getAllByText(/Esta semana|Atualizado em/);
-    expect(text.indexOf(updated)).toBeLessThan(text.indexOf(heading));
-    expect(screen.getByText("Olá, Fixture")).toBeOnTheScreen();
-    const logo = screen.getByLabelText("DistriLux");
+    expect(content.queryByRole("header", { name: "Esta semana" })).toBeNull();
+    const header = screen.getByTestId("manager-header");
+    expect(header).toHaveStyle({ backgroundColor: colors.primary });
+    const headerContent = within(header);
+    expect(
+      headerContent.getByRole("header", { name: "Esta semana" }),
+    ).toHaveStyle({
+      color: colors["on-primary"],
+    });
+    expect(headerContent.getByText("Olá, Fixture")).toBeOnTheScreen();
+    const logo = headerContent.getByLabelText("DistriLux");
     expect(logo.props.resizeMode).toBe("contain");
+    expect(logo).toHaveStyle({ tintColor: colors["on-primary"] });
+    expect(
+      headerContent.getByTestId("manager-header-accent", {
+        includeHiddenElements: true,
+      }),
+    ).toHaveStyle({ backgroundColor: colors.accent });
     expect(content.queryByLabelText("DistriLux")).toBeNull();
     expect(content.queryByRole("tab", { name: "Início" })).toBeNull();
     const account = screen.getByRole("button", { name: "Conta" });
     expect(account).toHaveStyle({ minHeight: 44, minWidth: 44 });
     expect(content.queryByRole("button", { name: "Conta" })).toBeNull();
-    await fireEvent.press(account);
-    expect(screen.getByRole("button", { name: "Sair" })).toBeOnTheScreen();
   });
 
   it("presents weekly sales in a rounded white card with tabular figures", async () => {
@@ -195,6 +205,15 @@ describe("weekly indicators", () => {
     });
     expect(value).toHaveStyle({ fontVariant: ["tabular-nums"] });
     expect(figure("sales").getByText("Vendas da semana")).toBeOnTheScreen();
+    const sales = within(card);
+    expect(sales.getByText("Semana de 01/12 a 07/12")).toBeOnTheScreen();
+    expect(sales.getByText(/▲ 13,8%/)).toBeOnTheScreen();
+    const content = within(screen.getByTestId("manager-home-scroll"));
+    const updated = content.getByText("Atualizado em 06/12, 11:02");
+    const ordered = content.getAllByText(/Atualizado em|Vendas da semana/);
+    expect(ordered.indexOf(updated)).toBeLessThan(
+      ordered.indexOf(sales.getByText("Vendas da semana")),
+    );
   });
 
   it("shows a placeholder while the first response is pending", async () => {
@@ -309,6 +328,7 @@ describe("weekly indicators", () => {
     await open();
     await waitFor(() => expect(indicatorCalls()).toBe(1));
 
+    await fireEvent.press(await screen.findByRole("button", { name: "Conta" }));
     await fireEvent.press(await screen.findByRole("button", { name: "Sair" }));
     const dialog = within(screen.getByTestId("sign-out-confirmation"));
     await fireEvent.press(dialog.getByRole("button", { name: "Sair" }));
@@ -433,6 +453,7 @@ describe("offline", () => {
     portal.refresh = pending.reply;
     await setOnline(true);
 
+    await fireEvent.press(screen.getByRole("button", { name: "Conta" }));
     await fireEvent.press(screen.getByRole("button", { name: "Sair" }));
     const dialog = within(screen.getByTestId("sign-out-confirmation"));
     await fireEvent.press(dialog.getByRole("button", { name: "Sair" }));

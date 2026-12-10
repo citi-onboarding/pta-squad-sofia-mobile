@@ -195,14 +195,14 @@ address, and SHALL include no third-party script.
 
 ### Requirement: Manager tab appearance
 
-The two tabs SHALL use a navy bar with centered icons above their labels.
-The active tab SHALL show a white label and an orange icon. The inactive
-tab SHALL use the muted tone for navy surfaces.
+The two tabs SHALL use a white bar with a subtle top divider and centered
+icons above their labels. The active tab SHALL show a navy label and an
+orange icon. The inactive tab SHALL use the muted tone.
 
 #### Scenario: A tab is active
 
 - **WHEN** the manager is on one of the two tabs
-- **THEN** its label is white and its icon orange on the navy bar
+- **THEN** its label is navy and its icon orange on the white bar
 - **AND** each tab keeps its accessible name and a target of at least 44 by 44
 - **AND** the labels remain fully visible within the app frame
 
@@ -214,11 +214,16 @@ theme across sign-in, weekly indicators, and customers at risk.
 #### Scenario: The manager opens either tab
 
 - **WHEN** a manager opens the weekly indicators or risk list
-- **THEN** a compact, safe-area-aware white header shows the small, uncropped DistriLux logo on the left and a circular navy manager account action on the right
-- **AND** the heading is navy and reads "Esta semana" for weekly indicators or "Clientes em risco" for the list
-- **AND** the heading is in the content, below the update information when available, on a light gray background
-- **AND** weekly indicators greet the manager by first name when it is available
-- **AND** the account action provides accessible sign-out
+- **THEN** a safe-area-aware navy header shows a small, uncropped white DistriLux logo, a partially clipped decorative orange circle and a white circular account avatar with a target of at least 44 by 44
+- **AND** the same header contains the white heading "Esta semana" for weekly indicators or "Clientes em risco" for the list
+- **AND** the weekly indicators header greets the manager by first name when it is available
+- **AND** the scrollable body uses the light gray background
+
+#### Scenario: The manager opens the account menu
+
+- **WHEN** the manager activates Conta
+- **THEN** the account menu offers Sair without showing the sign-out confirmation
+- **AND** only selecting Sair opens the existing sign-out confirmation
 
 #### Scenario: The manager scrolls either tab
 
@@ -229,7 +234,9 @@ theme across sign-in, weekly indicators, and customers at risk.
 
 - **WHEN** weekly indicators are available
 - **THEN** white rounded cards emphasize weekly sales and show overdue and at-risk counts with uppercase labels, tabular values and muted descriptions
-- **AND** the at-risk card is visually identifiable as a link to the list and the last update remains visible
+- **AND** the sales card groups the week, monetary value and comparison with the previous week
+- **AND** the body shows the last synchronization before the cards, separately from any offline cache timestamp
+- **AND** the at-risk card is visually identifiable as a link to the list
 
 #### Scenario: The web viewport changes size
 

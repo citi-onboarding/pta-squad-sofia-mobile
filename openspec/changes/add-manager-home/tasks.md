@@ -41,13 +41,17 @@ the minimum implementation; Refactor keeps the same tests green. Use
 - [x] 6.4 Align the manager header, indicator and risk cards, two-tab bar,
       desktop web frame and decorative sign-in SVGs with the approved visual
       reference. Cover the changes with focused regression tests and export web.
-- [ ] 6.5 Compare the app with the approved prototype in the browser at
-      390 × 844 and 1920 × 1080.
+- [x] 6.5 Compare the home and risk list with the official `appScreen()` in
+      Chromium at 390 × 844 and 1920 × 1080. Capture both layouts and check
+      tab label fit and horizontal overflow.
 - [x] 6.6 Apply the video reference to the compact white header, scrollable
-      screen headings, risk card monograms and navy two-tab bar. Validate
-      with the focused tests and final repository gates.
-- [ ] 6.7 Verify the mobile app against the target portal API after API PR #34
-      is integrated and deployed.
+      screen headings, risk card monograms and navy two-tab bar. This
+      interim layout was superseded by the official prototype in 6.8.
+- [ ] 6.7 Verify the mobile app against the target portal deployment. API
+      PR #34 is integrated.
+- [x] 6.8 Restore the official `appScreen()` header, account menu sequence,
+      sales and risk card hierarchy and white two-tab bar. Preserve the
+      existing session and offline behavior.
 
 ## 7. Consolidation
 
