@@ -13,7 +13,8 @@ superseded_by: null
 ## Context
 
 S3-01 needs one way for the DistriLux sales manager to use the app on Android
-and iPhone. The shared Expo Router and React Native Web project can be
+and iPhone. The web app is intended for the manager's use with her portal
+credentials. The shared Expo Router and React Native Web project can be
 exported as a website. The December 6 decision in the task card avoids
 requiring an Apple Developer Program membership or distributing a separate
 Android package.
@@ -48,8 +49,9 @@ The manager installs first and signs in from the installed app.
 
 - The installed web app stores only its refresh token in one localStorage key.
   The access token stays in memory. Browser storage provides no native
-  SecureStore protection, so keep third-party scripts out of the app and
-  session credentials out of logs.
+  SecureStore protection. A cross-site scripting (XSS) vulnerability could
+  read the refresh token from localStorage and take over the manager's session.
+  Keep third-party scripts out of the app and session credentials out of logs.
 - On iPhone, Safari can clear data for websites and the installed app can use
   separate storage. The manager may need to sign in again if that storage is
   cleared.

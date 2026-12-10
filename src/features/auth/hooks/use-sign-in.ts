@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 
 import { HttpError } from "@/services/http";
 
+// Product policy from the approved sign-in card: estimate a wait after five
+// consecutive credential refusals; the portal remains the authentication authority.
 const refusalLimit = 5;
 const estimateDurationMs = 15 * 60_000;
 const refusalMessage = "E-mail ou senha incorretos";

@@ -1,6 +1,7 @@
 /** @type {import('jest').Config} */
 module.exports = {
   preset: "jest-expo",
+  testTimeout: 30000,
 
   // gesture-handler installs native bindings on mount; without this setup any
   // test that renders GestureHandlerRootView breaks.

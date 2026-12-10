@@ -69,6 +69,7 @@ with a deliberate lint error and confirm it goes red.
 
 ```bash
 corepack enable
+corepack prepare pnpm@10.24.0 --activate
 pnpm install
 pnpm format:check && pnpm verify && pnpm test:coverage
 pnpm build
