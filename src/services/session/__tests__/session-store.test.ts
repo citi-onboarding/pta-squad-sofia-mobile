@@ -2,15 +2,11 @@ import { Platform } from "react-native";
 
 import { sessionStore } from "..";
 
-jest.mock(
-  "expo-secure-store",
-  () => ({
-    getItemAsync: jest.fn(),
-    setItemAsync: jest.fn(),
-    deleteItemAsync: jest.fn(),
-  }),
-  { virtual: true },
-);
+jest.mock("expo-secure-store", () => ({
+  getItemAsync: jest.fn(),
+  setItemAsync: jest.fn(),
+  deleteItemAsync: jest.fn(),
+}));
 
 const native = jest.requireMock<{
   getItemAsync: jest.Mock;
@@ -113,3 +109,19 @@ describe.each(["android", "ios", "web"] as const)(
     });
   },
 );
+
+it("treats inaccessible web storage as an unavailable saved token", async () => {
+  Object.defineProperty(Platform, "OS", { value: "web" });
+  const blocked = jest.fn(() => {
+    throw new Error("Storage access denied");
+  });
+  const browser = Object.create(globalThis);
+  Object.defineProperty(browser, "localStorage", { get: blocked });
+  const binding = jest.replaceProperty(globalThis, "globalThis", browser);
+  try {
+    await expect(sessionStore.getRefreshToken()).resolves.toBeNull();
+    expect(blocked).toHaveBeenCalledTimes(1);
+  } finally {
+    binding.restore();
+  }
+});

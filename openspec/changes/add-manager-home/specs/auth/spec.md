@@ -96,3 +96,33 @@ retry periodically.
 
 - **WHEN** the connection returns and renewal times out or answers `5xx`
 - **THEN** the offline content and the saved session are kept
+
+### Requirement: Preserve verified refresh credentials across storage failures
+
+The app SHALL retain verified refresh credentials in memory when persistence fails.
+
+#### Scenario: Refresh token persistence fails
+
+- **WHEN** restoration, on-demand renewal, or sign-in receives valid manager credentials and refresh-token persistence fails
+- **THEN** the app retains the issued token in memory for the current session
+- **AND** restoration still verifies the current user before granting access
+
+#### Scenario: Browser storage is inaccessible
+
+- **WHEN** browser storage throws while reading the saved refresh token
+- **THEN** the app treats the saved token as unavailable
+
+### Requirement: Serialize session cleanup before sign-in
+
+The app SHALL await pending session cleanup and fail closed when it fails.
+
+#### Scenario: Sign-in begins during session cleanup
+
+- **WHEN** sign-out, expiry, or loss of the manager role starts removing the previous session
+- **THEN** sign-in waits for the pending cleanup before sending credentials
+- **AND** a successful cleanup cannot erase the new session
+
+#### Scenario: Pending session cleanup fails
+
+- **WHEN** pending removal fails while sign-in waits
+- **THEN** the app sends no login request and publishes no new session

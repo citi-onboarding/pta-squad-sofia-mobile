@@ -60,3 +60,9 @@ the minimum implementation; Refactor keeps the same tests green. Use
 - [ ] 7.3 Check Android and web at two sizes, and the installed app on iPhone Safari and Android Chrome, including sign-in inside the installed app.
 - [ ] 7.4 With authorization, publish on Vercel, add the origin to the API `CORS_ORIGINS` and reload each destination.
 - [ ] 7.5 Prepare the `[task:S3-01]` pull request declaring the new native build.
+
+## S3-18 session blockers
+
+- [ ] Record focused Red evidence for B3 token persistence and B4 cleanup races, including sign-out regression.
+- [ ] Implement failure-safe token retention and serialize session cleanup after Green approval.
+- [ ] Refactor after approval and verify the complete session lifecycle.

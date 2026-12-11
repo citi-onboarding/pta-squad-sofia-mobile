@@ -616,3 +616,165 @@ describe("sign-out during renewal", () => {
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 });
+
+// Session regression tests drive the real provider through the storage and HTTP boundaries.
+const storageBoundary = jest.requireMock<{
+  setItemAsync: jest.Mock;
+  deleteItemAsync: jest.Mock;
+}>("expo-secure-store");
+
+describe("S3-18 refresh token persistence", () => {
+  it("verifies the restored manager and keeps the rotated token after a write failure", async () => {
+    await sessionStore.setRefreshToken(savedToken);
+    storageBoundary.setItemAsync.mockRejectedValueOnce(
+      new Error("Write failed"),
+    );
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse(issued))
+      .mockResolvedValueOnce(jsonResponse(manager));
+    let session!: ReturnType<typeof useSession>;
+    await mount((value) => {
+      session = value;
+    });
+
+    expect(session.status).toBe("authenticated");
+    fetchMock.mockResolvedValue(jsonResponse(null, { status: 204 }));
+    await act(() => session.signOut());
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        ...requestBody("logout", issued.refreshToken),
+      ),
+    );
+  });
+
+  it("replays with the rotated credentials when renewal cannot persist them", async () => {
+    await startManagerSession();
+    storageBoundary.setItemAsync.mockRejectedValueOnce(
+      new Error("Write failed"),
+    );
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse({}, { status: 401 }))
+      .mockResolvedValueOnce(jsonResponse(renewed))
+      .mockResolvedValueOnce(jsonResponse({ ok: true }));
+
+    let result: unknown;
+    await act(async () => {
+      result = await requestProtected(firstPath).catch(
+        (error: unknown) => error,
+      );
+    });
+    expect(result).toEqual({ ok: true });
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      ...protectedRequest(firstPath, renewed.accessToken),
+    );
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse({}, { status: 401 }))
+      .mockResolvedValueOnce(jsonResponse(renewed))
+      .mockResolvedValueOnce(jsonResponse({ ok: true }));
+    await act(async () => {
+      await requestProtected(secondPath);
+    });
+    expect(fetchMock).toHaveBeenCalledWith(
+      ...requestBody("refresh", renewed.refreshToken),
+    );
+  });
+
+  it("keeps the issued manager session when the login token cannot be persisted", async () => {
+    let session!: ReturnType<typeof useSession>;
+    await mount((value) => {
+      session = value;
+    });
+    storageBoundary.setItemAsync.mockRejectedValueOnce(
+      new Error("Write failed"),
+    );
+    fetchMock.mockResolvedValueOnce(jsonResponse(issued));
+    await act(async () => {
+      await session.submitSignIn(manager.email, "fixture-password");
+    });
+
+    expect(session.status).toBe("authenticated");
+    fetchMock.mockResolvedValue(jsonResponse(null, { status: 204 }));
+    await act(() => session.signOut());
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        ...requestBody("logout", issued.refreshToken),
+      ),
+    );
+  });
+});
+
+describe("S3-18 session cleanup races", () => {
+  it.each([
+    { end: "expiry", rejectsRemoval: false },
+    { end: "role loss", rejectsRemoval: false },
+    { end: "expiry", rejectsRemoval: true },
+    { end: "sign-out", rejectsRemoval: false },
+  ])(
+    "coordinates login with $end when removal fails: $rejectsRemoval",
+    async ({ end, rejectsRemoval }) => {
+      let session!: ReturnType<typeof useSession>;
+      await startManagerSession((value) => {
+        session = value;
+      });
+      let release!: () => void;
+      const removal = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const remove = storageBoundary.deleteItemAsync.getMockImplementation()!;
+      const deleteCalls = storageBoundary.deleteItemAsync.mock.calls.length;
+      storageBoundary.deleteItemAsync.mockImplementationOnce(
+        async (key: string) => {
+          await removal;
+          if (rejectsRemoval) throw new Error("Removal failed");
+          await remove(key);
+        },
+      );
+      const loginPath = `${env.apiBaseUrl}/api/v1/auth/login`;
+      const loginCalls = () =>
+        fetchMock.mock.calls.filter(([url]) => url === loginPath).length;
+      fetchMock.mockImplementation(async (url: string) => {
+        if (url === loginPath) return jsonResponse(renewed);
+        if (url.endsWith("/auth/logout"))
+          return jsonResponse(null, { status: 204 });
+        if (url.endsWith("/auth/refresh") && end === "role loss")
+          return jsonResponse({
+            ...renewed,
+            user: { ...manager, role: "SELLER" },
+          });
+        return jsonResponse({}, { status: 401 });
+      });
+
+      let ending!: Promise<unknown>;
+      let login!: Promise<boolean>;
+      let callsBeforeRemoval!: number;
+      try {
+        await act(() => {
+          ending = (
+            end === "sign-out" ? session.signOut() : requestProtected(firstPath)
+          ).catch((error: unknown) => error);
+        });
+        expect(storageBoundary.deleteItemAsync).toHaveBeenCalledTimes(
+          deleteCalls + 1,
+        );
+        await act(() => {
+          login = session.submitSignIn(manager.email, "fixture-password");
+        });
+        callsBeforeRemoval = loginCalls();
+      } finally {
+        await act(async () => {
+          release();
+          await ending;
+          await login;
+        });
+      }
+
+      expect(callsBeforeRemoval).toBe(0);
+      expect(loginCalls()).toBe(rejectsRemoval ? 0 : 1);
+      expect(session.status === "authenticated").toBe(!rejectsRemoval);
+      if (!rejectsRemoval)
+        await expect(sessionStore.getRefreshToken()).resolves.toBe(
+          renewed.refreshToken,
+        );
+    },
+  );
+});

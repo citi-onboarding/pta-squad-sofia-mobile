@@ -67,18 +67,28 @@ function forgetIndicators(): Promise<void> {
   return indicatorsCache.clear().catch(() => {});
 }
 
+type PendingCleanup = (
+  removal: Promise<void>,
+  forgotten: Promise<void>,
+) => Promise<void>;
+type MemoryToken = { current: string | null };
+
 async function rejectSession(
+  trackCleanup: PendingCleanup,
   refreshToken: string,
 ): Promise<{ status: "restricted" }> {
   const forgotten = forgetIndicators();
-  await sessionStore.clearRefreshToken();
-  await forgotten;
+  const cleanup = trackCleanup(sessionStore.clearRefreshToken(), forgotten);
   void authService.logout(refreshToken).catch(() => {});
+  await cleanup;
   return { status: "restricted" };
 }
 
-async function restoreSession(): Promise<RestorationState> {
-  const savedToken = await sessionStore.getRefreshToken();
+async function restoreSession(
+  memory: MemoryToken,
+  trackCleanup: PendingCleanup,
+): Promise<RestorationState> {
+  const savedToken = memory.current ?? (await sessionStore.getRefreshToken());
   if (savedToken === null) return { status: "signedOut" };
 
   let renewed;
@@ -87,8 +97,7 @@ async function restoreSession(): Promise<RestorationState> {
   } catch (error) {
     if (error instanceof HttpError && error.status === 401) {
       const forgotten = forgetIndicators();
-      await sessionStore.clearRefreshToken();
-      await forgotten;
+      await trackCleanup(sessionStore.clearRefreshToken(), forgotten);
       return { status: "expired" };
     }
     if (
@@ -103,13 +112,14 @@ async function restoreSession(): Promise<RestorationState> {
   }
 
   if (renewed.user.role !== "SALES_MANAGER") {
-    return rejectSession(renewed.refreshToken);
+    return rejectSession(trackCleanup, renewed.refreshToken);
   }
 
-  await sessionStore.setRefreshToken(renewed.refreshToken);
+  memory.current = renewed.refreshToken;
+  await sessionStore.setRefreshToken(renewed.refreshToken).catch(() => {});
   const user = await authService.me(renewed.accessToken);
   if (user.role !== "SALES_MANAGER") {
-    return rejectSession(renewed.refreshToken);
+    return rejectSession(trackCleanup, renewed.refreshToken);
   }
 
   return {
@@ -129,6 +139,23 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const activeSession = useRef<ActiveSession | null>(null);
   const localSignOut = useRef<Promise<void> | null>(null);
 
+  const memory = useRef<string | null>(null);
+  const trackCleanup = useCallback<PendingCleanup>((removal, forgotten) => {
+    memory.current = null;
+    const cleanup = Promise.allSettled([removal, forgotten]).then(
+      () => removal,
+    );
+    localSignOut.current = cleanup;
+    // Keep failed cleanup as a barrier to subsequent sign-in.
+    void cleanup.then(
+      () => {
+        if (localSignOut.current === cleanup) localSignOut.current = null;
+      },
+      () => {},
+    );
+    return cleanup;
+  }, []);
+
   const publishSession = useCallback((credentials: ManagerCredentials) => {
     setState({
       status: "authenticated",
@@ -141,7 +168,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     if (restoring.current) return;
     restoring.current = true;
     try {
-      const restored = await restoreSession();
+      await localSignOut.current;
+      const restored = await restoreSession(memory, trackCleanup);
       if (restored.status === "authenticated") {
         activeSession.current = { credentials: restored.credentials };
         publishSession(restored.credentials);
@@ -153,7 +181,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     } finally {
       restoring.current = false;
     }
-  }, [publishSession]);
+  }, [publishSession, trackCleanup]);
 
   // Verifies an offline session without taking its content off the screen.
   const revalidation = useRef<Promise<void> | null>(null);
@@ -161,7 +189,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     if (restoring.current || activeSession.current) return;
     restoring.current = true;
     try {
-      const restored = await restoreSession();
+      await localSignOut.current;
+      const restored = await restoreSession(memory, trackCleanup);
       if (restored.status === "authenticated") {
         activeSession.current = { credentials: restored.credentials };
         publishSession(restored.credentials);
@@ -173,7 +202,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     } finally {
       restoring.current = false;
     }
-  }, [publishSession]);
+  }, [publishSession, trackCleanup]);
 
   const online = useOnline();
   const wasOnline = useRef(online);
@@ -209,17 +238,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         await indicatorsCache.clear();
         const issued = await authService.login(email, password);
         if (issued.user.role !== "SALES_MANAGER") {
-          setState(await rejectSession(issued.refreshToken));
+          setState(await rejectSession(trackCleanup, issued.refreshToken));
           return;
         }
-        await sessionStore.setRefreshToken(issued.refreshToken);
+        memory.current = issued.refreshToken;
+        await sessionStore.setRefreshToken(issued.refreshToken).catch(() => {});
         activeSession.current = { credentials: issued };
         publishSession(issued);
       } finally {
         signingIn.current = false;
       }
     },
-    [publishSession],
+    [publishSession, trackCleanup],
   );
   const { submit, pending, feedback } = useSignIn(signIn);
 
@@ -239,14 +269,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       if (ending?.pendingWrite) await ending.pendingWrite.catch(() => {});
       return (
         ending?.credentials.refreshToken ??
+        memory.current ??
         (await sessionStore.getRefreshToken())
       );
     })().catch(() => null);
     const removal = lastToken.then(() => sessionStore.clearRefreshToken());
-    const cleanup = Promise.allSettled([removal, forgotten]).then(
-      () => removal,
-    );
-    localSignOut.current = cleanup;
+    const cleanup = trackCleanup(removal, forgotten);
 
     // Revocation waits for the token removal, not for the indicator storage.
     void removal
@@ -258,12 +286,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       })
       .catch(() => {});
 
-    try {
-      await cleanup;
-    } finally {
-      localSignOut.current = null;
-    }
-  }, []);
+    await cleanup;
+  }, [trackCleanup]);
 
   const dismissRestriction = useCallback(() => {
     setState((current) =>
@@ -288,8 +312,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           activeSession.current = null;
           const forgotten = forgetIndicators();
           setState({ status: "expired" });
-          await sessionStore.clearRefreshToken();
-          await forgotten;
+          await trackCleanup(sessionStore.clearRefreshToken(), forgotten);
         }
         throw error;
       }
@@ -299,23 +322,29 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         activeSession.current = null;
         const forgotten = forgetIndicators();
         setState({ status: "restricted" });
-        await sessionStore.clearRefreshToken();
-        await forgotten;
+        const cleanup = trackCleanup(
+          sessionStore.clearRefreshToken(),
+          forgotten,
+        );
         void authService.logout(renewed.refreshToken).catch(() => {});
+        await cleanup;
         throw new Error("Manager access is required.");
       }
 
-      session.pendingWrite = sessionStore.setRefreshToken(renewed.refreshToken);
+      session.credentials = renewed;
+      memory.current = renewed.refreshToken;
+      session.pendingWrite = sessionStore
+        .setRefreshToken(renewed.refreshToken)
+        .catch(() => {});
       try {
         await session.pendingWrite;
       } finally {
         session.pendingWrite = undefined;
       }
       if (activeSession.current !== session) return;
-      session.credentials = renewed;
       publishSession(renewed);
     },
-    [publishSession],
+    [publishSession, trackCleanup],
   );
 
   const request = useCallback(

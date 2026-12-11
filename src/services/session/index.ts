@@ -6,7 +6,11 @@ const refreshTokenKey = "distrilux.refreshToken";
 export const sessionStore = {
   async getRefreshToken(): Promise<string | null> {
     if (Platform.OS === "web") {
-      return globalThis.localStorage.getItem(refreshTokenKey);
+      try {
+        return globalThis.localStorage.getItem(refreshTokenKey);
+      } catch {
+        return null;
+      }
     }
 
     return SecureStore.getItemAsync(refreshTokenKey);
