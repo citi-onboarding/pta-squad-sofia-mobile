@@ -4,6 +4,8 @@ import { type ColorValue, Pressable, View, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 
+import { NoticesProvider, useNoticeCount } from "@/features/manager-notices";
+import { useOnline } from "@/shared/hooks/use-online";
 import { colors, fontFamily } from "@/styles/tokens";
 
 import { SessionEntry } from "./session-entry";
@@ -66,12 +68,25 @@ function TabIcon({
 
 export function ManagerTabs() {
   const session = useSession();
-  const { bottom } = useSafeAreaInsets();
+  const online = useOnline();
   const { status } = session;
   if (status !== "authenticated" && status !== "offline") {
     return <SessionEntry />;
   }
 
+  return (
+    <NoticesProvider
+      key={status === "authenticated" ? session.user.id : "offline"}
+      online={online && status === "authenticated"}
+      request={session.request}
+    >
+      <NoticeTabs />
+    </NoticesProvider>
+  );
+}
+function NoticeTabs() {
+  const count = useNoticeCount();
+  const { bottom } = useSafeAreaInsets();
   return (
     <Tabs
       initialRouteName="inicio"
@@ -116,6 +131,27 @@ export function ManagerTabs() {
           tabBarAccessibilityLabel: "Clientes em risco",
           tabBarIcon: (props) => (
             <TabIcon {...props} size={22} path={riskIcon} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="avisos"
+        options={{
+          title: "Avisos",
+          tabBarAccessibilityLabel: count
+            ? `Avisos, ${count} ativos`
+            : "Avisos",
+          tabBarBadge: count || undefined,
+          tabBarBadgeStyle: {
+            backgroundColor: colors.primary,
+            color: colors.surface,
+          },
+          tabBarIcon: (props) => (
+            <TabIcon
+              {...props}
+              size={22}
+              path="M4 17h16l-2-3v-4a6 6 0 0 0-12 0v4zM10 20a2 2 0 0 0 4 0"
+            />
           ),
         }}
       />

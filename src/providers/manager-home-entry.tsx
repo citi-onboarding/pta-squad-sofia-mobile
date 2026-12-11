@@ -1,6 +1,7 @@
 import { useRouter } from "expo-router";
 
 import { env } from "@/config/env";
+import { NoticeSummary } from "@/features/manager-notices";
 import { HomeScreen } from "@/features/manager-home";
 import { useOnline } from "@/shared/hooks/use-online";
 
@@ -15,6 +16,7 @@ export function ManagerHomeEntry() {
 
   return (
     <HomeScreen
+      notices={<NoticeSummary onPress={() => router.navigate("/avisos")} />}
       header={<ManagerHeader home />}
       request={request}
       online={online}

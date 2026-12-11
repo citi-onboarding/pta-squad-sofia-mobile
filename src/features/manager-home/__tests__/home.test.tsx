@@ -462,7 +462,7 @@ describe("offline", () => {
     await openOffline();
 
     expect(await screen.findByText(message)).toBeOnTheScreen();
-    expect(screen.getAllByRole("tab")).toHaveLength(2);
+    expect(screen.getAllByRole("tab")).toHaveLength(3);
     expect(indicatorCalls()).toBe(0);
   });
 
@@ -524,6 +524,6 @@ describe("offline", () => {
 
     expect(calls("/auth/refresh")).toBe(2);
     expect(screen.getByText(offlineSaved)).toBeOnTheScreen();
-    expect(screen.getAllByRole("tab")).toHaveLength(2);
+    expect(screen.getAllByRole("tab")).toHaveLength(3);
   });
 });

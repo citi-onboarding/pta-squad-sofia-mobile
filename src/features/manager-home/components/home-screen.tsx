@@ -28,6 +28,7 @@ export type HomeScreenProps = UseIndicatorsInput & {
   /** False while the device or the session is offline. */
   online: boolean;
   header?: ReactNode;
+  notices?: ReactNode;
   onOpenRisk(): void;
 };
 
@@ -35,6 +36,7 @@ export function HomeScreen({
   online,
   onOpenRisk,
   header,
+  notices,
   ...input
 }: HomeScreenProps) {
   const { fresh, saved, failure, refreshing, retry, refresh } =
@@ -93,6 +95,7 @@ export function HomeScreen({
               action={{ label: "Tentar de novo", onPress: () => void retry() }}
             />
           )}
+          {!data && notices}
           {data && (
             <>
               <Pressable
@@ -127,6 +130,7 @@ export function HomeScreen({
                   message={`Números atualizados às ${updatedAt.toLocaleTimeString("pt-BR", { timeZone: "America/Recife", hour: "2-digit", minute: "2-digit" })}`}
                 />
               )}
+              {notices}
               <Figures data={data} onOpenRisk={onOpenRisk} />
               {data.lastSuccessfulSyncAt && (
                 <Text className="text-center font-sans text-xs text-muted">{`Sincronização do ERP: ${formatInstantDateTime(data.lastSuccessfulSyncAt)}`}</Text>

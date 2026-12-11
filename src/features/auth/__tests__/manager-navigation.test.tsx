@@ -3,7 +3,13 @@ import { getMockContext } from "expo-router/testing-library";
 import { StyleSheet } from "react-native";
 
 import { jsonResponse, mockFetch } from "@test/mocks/http";
-import { fireEvent, renderWithProviders, screen, within } from "@test/render";
+import {
+  act,
+  fireEvent,
+  renderWithProviders,
+  screen,
+  within,
+} from "@test/render";
 
 import { env } from "@/config/env";
 import { sessionStore } from "@/services/session";
@@ -101,11 +107,11 @@ describe("manager navigation and sign-out", () => {
     },
   );
 
-  it("opens Início and offers only the two accessible tabs", async () => {
+  it("opens Início and offers the three accessible tabs", async () => {
     await mountManager();
 
     expect(await screen.findByTestId("manager-home-scroll")).toBeOnTheScreen();
-    expect(screen.getAllByRole("tab")).toHaveLength(2);
+    expect(screen.getAllByRole("tab")).toHaveLength(3);
     const risks = screen.getByRole("tab", { name: "Clientes em risco" });
     expect(risks).toHaveStyle({ minHeight: 44, minWidth: 44 });
 
@@ -119,7 +125,7 @@ describe("manager navigation and sign-out", () => {
     );
   });
 
-  it("shows a navy active label and an orange icon on the white two-tab bar", async () => {
+  it("shows a navy active label and an orange icon on the white three-tab bar", async () => {
     await mountManager();
     const active = await screen.findByRole("tab", { name: "Início" });
     const inactive = screen.getByRole("tab", { name: "Clientes em risco" });
@@ -146,7 +152,7 @@ describe("manager navigation and sign-out", () => {
       borderTopColor: colors.rule,
     });
     expect(active).toBeSelected();
-    expect(screen.getAllByRole("tab")).toHaveLength(2);
+    expect(screen.getAllByRole("tab")).toHaveLength(3);
   });
 
   it("shows the white circular account avatar with a full touch target", async () => {
@@ -245,7 +251,7 @@ describe("manager navigation and sign-out", () => {
     fetchMock.mockRejectedValue(new TypeError("Network request failed"));
     await mount();
     expect(await screen.findByTestId("manager-home-scroll")).toBeOnTheScreen();
-    expect(screen.getAllByRole("tab")).toHaveLength(2);
+    expect(screen.getAllByRole("tab")).toHaveLength(3);
 
     const dialog = await openConfirmation();
     await fireEvent.press(dialog.getByRole("button", { name: "Sair" }));
@@ -255,5 +261,249 @@ describe("manager navigation and sign-out", () => {
     ).toBeOnTheScreen();
     expect(screen.queryAllByRole("tab")).toHaveLength(0);
     await expect(sessionStore.getRefreshToken()).resolves.toBeNull();
+  });
+});
+
+const mockNoticeSource = jest.fn();
+// External source seam only. Its fixture models presentation data, not an HTTP payload.
+jest.mock("@/services/manager-notices", () => ({
+  loadManagerNotices: (...args: unknown[]) => mockNoticeSource(...args),
+}));
+
+describe("US-017 manager notices", () => {
+  const titles = [
+    "Contrato próximo",
+    "Contrato vencido",
+    "Pedido aguardando financeiro",
+  ];
+  const items = titles.map((title, i) => ({
+    id: String(i),
+    title,
+    customer: "Cliente fictício",
+    unread: true,
+    severityLabel: [
+      "Avisar até 02/12",
+      "Prazo de aviso vencido",
+      "Com o financeiro há mais de 1 dia útil",
+    ][i],
+    detail:
+      i === 2 ? "A decisão ocorre pelo portal." : "Fim da vigência em 31/01.",
+  }));
+  beforeEach(() => mockNoticeSource.mockReset());
+  it("opens the same snapshot from Home and the bell tab", async () => {
+    mockNoticeSource.mockResolvedValue({
+      items,
+      newCount: 3,
+      summary: titles[0],
+    });
+    await mountManager();
+    await screen.findByText("Vendas da semana");
+    const home = within(screen.getByTestId("manager-home-scroll"));
+    const labels = home.getAllByText(/Avisos novos|Vendas da semana/i);
+    expect(labels[0]).toHaveTextContent(/Avisos novos/i);
+    expect(home.getByText(titles[0])).toBeOnTheScreen();
+    const card = home.getByRole("button", { name: /Avisos novos.*3/i });
+    await fireEvent.press(card);
+    for (const item of items) {
+      expect(await screen.findByText(item.title)).toBeOnTheScreen();
+      expect(screen.getByText(item.severityLabel)).toBeOnTheScreen();
+    }
+    await fireEvent.press(screen.getByRole("tab", { name: "Início" }));
+    await fireEvent.press(screen.getByRole("tab", { name: /Avisos.*3/ }));
+    expect(await screen.findByText(items[2].detail)).toBeOnTheScreen();
+  });
+
+  it.each(["loading", "error", "empty", "offline"] as const)(
+    "shows the %s state",
+    async (state) => {
+      if (state === "loading")
+        mockNoticeSource.mockReturnValue(new Promise(() => {}));
+      if (state === "error")
+        mockNoticeSource.mockRejectedValue(new Error("Source unavailable"));
+      if (state === "offline")
+        mockNoticeSource.mockRejectedValue(
+          new TypeError("Network request failed"),
+        );
+      if (state === "empty")
+        mockNoticeSource.mockResolvedValue({ items: [], newCount: 0 });
+      await mountManager();
+      await screen.findByText("Vendas da semana");
+      if (state === "empty")
+        expect(await screen.findByText("Sem avisos novos")).toBeOnTheScreen();
+      await fireEvent.press(screen.getByRole("tab", { name: /Avisos/ }));
+      expect(
+        await screen.findByText(
+          {
+            loading: /Carregando avisos/i,
+            error: /carregar os avisos/i,
+            empty: /Nenhum aviso/i,
+            offline: /conexão/i,
+          }[state],
+        ),
+      ).toBeOnTheScreen();
+    },
+  );
+
+  it("discards the notice snapshot after sign-out", async () => {
+    mockNoticeSource.mockResolvedValue({
+      items,
+      newCount: 3,
+      summary: titles[0],
+    });
+    const app = await mountManager();
+    expect(await screen.findByText(titles[0])).toBeOnTheScreen();
+    const dialog = await openConfirmation();
+    fetchMock.mockResolvedValueOnce(jsonResponse(null, { status: 204 }));
+    await fireEvent.press(dialog.getByRole("button", { name: "Sair" }));
+    expect(
+      await screen.findByRole("button", { name: "Entrar" }),
+    ).toBeOnTheScreen();
+    await app.unmount();
+    mockNoticeSource.mockResolvedValue({ items: [], newCount: 0 });
+    await mountManager();
+    expect(await screen.findByText("Sem avisos novos")).toBeOnTheScreen();
+    expect(screen.queryByText(titles[0])).toBeNull();
+  });
+});
+
+describe("US-017 contracts integration", () => {
+  const path = "/api/v1/contracts";
+  const codes = [
+    "NOTICE_DUE",
+    "NOTICE_OVERDUE",
+    "ON_TRACK",
+    "EXPIRED",
+    "AUTO_RENEWED",
+  ];
+  const contracts = codes.map((code, index) => ({
+    id: `c392f379-5290-4c4c-8cc8-007cd23c56f${10 + index}`,
+    number: `TEST-${index}`,
+    customerCode: `C${index}`,
+    customerName: index === 1 ? null : "Fixture Customer",
+    startDate: "2020-01-01",
+    endDate: "2021-12-31",
+    noticeDeadline: "2020-12-01",
+    noticeDays: 30,
+    autoRenewal: false,
+    renewedTimes: 0,
+    situation: { code, label: code },
+    amendments: [],
+    paymentTerms: null,
+    minMonthlyVolumeCents: null,
+  }));
+  function arrange(
+    read = () => Promise.resolve(jsonResponse({ items: contracts })),
+  ) {
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url.endsWith(path)) return read();
+      if (url.endsWith("/auth/refresh")) return jsonResponse(restored);
+      if (url.endsWith("/auth/me")) return jsonResponse(restored.user);
+      if (url.endsWith("/auth/logout"))
+        return jsonResponse(null, { status: 204 });
+      return jsonResponse(indicators);
+    });
+    return sessionStore.setRefreshToken("fixture-saved-refresh-token");
+  }
+  beforeEach(() => {
+    mockNoticeSource.mockImplementation(
+      jest.requireActual("@/services/manager-notices").loadManagerNotices,
+    );
+  });
+  afterEach(() => mockNoticeSource.mockReset());
+
+  it("uses one authenticated, unpaginated GET and trusts the two active classifications", async () => {
+    await arrange();
+    await mount();
+    await screen.findByRole("button", { name: /Avisos ativos.*2/i });
+    const calls = fetchMock.mock.calls.filter(([url]) =>
+      String(url).includes(path),
+    );
+    expect(calls).toHaveLength(1);
+    expect(calls[0][0]).toBe(`${env.apiBaseUrl}${path}`);
+    expect(new Headers(calls[0][1]?.headers).get("Authorization")).toBe(
+      "Bearer fixture-access-token",
+    );
+    await fireEvent.press(
+      screen.getByRole("tab", { name: /Avisos.*2.*ativos/i }),
+    );
+    expect(await screen.findByText(/TEST-0/)).toBeOnTheScreen();
+    expect(screen.getByText(/TEST-1/)).toBeOnTheScreen();
+    expect(
+      screen.queryByText(/TEST-[234]|Não lido|Marcar como tratado/),
+    ).toBeNull();
+  });
+
+  it("updates the shared count and list when the manager consults again", async () => {
+    const read = jest
+      .fn()
+      .mockResolvedValueOnce(jsonResponse({ items: contracts }))
+      .mockResolvedValueOnce(jsonResponse({ items: [] }));
+    await arrange(read);
+    await mount();
+    await fireEvent.press(
+      await screen.findByRole("button", { name: /Avisos ativos.*2/i }),
+    );
+    await fireEvent.press(
+      screen.getByRole("button", { name: /Atualizar avisos/i }),
+    );
+    expect(await screen.findByText(/Nenhum aviso/i)).toBeOnTheScreen();
+    expect(screen.queryByRole("tab", { name: /Avisos.*2/i })).toBeNull();
+    await fireEvent.press(screen.getByRole("tab", { name: "Início" }));
+    expect(await screen.findByText("Sem avisos ativos")).toBeOnTheScreen();
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+
+  it.each(["malformed", "http"])(
+    "reports %s responses as errors rather than zero",
+    async (kind) => {
+      const read = jest.fn().mockResolvedValue(
+        kind === "http"
+          ? jsonResponse({}, { status: 503 })
+          : jsonResponse({
+              items: [{ ...contracts[0], noticeDeadline: "invalid" }],
+            }),
+      );
+      await arrange(read);
+      await mount();
+      await fireEvent.press(await screen.findByRole("tab", { name: "Avisos" }));
+      expect(
+        await screen.findByText(/Não foi possível carregar os avisos/),
+      ).toBeOnTheScreen();
+      expect(screen.queryByText("Sem avisos ativos")).toBeNull();
+      expect(read).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("discards an outstanding response on logout and does not query while signed out", async () => {
+    let finish!: (value: ReturnType<typeof jsonResponse>) => void;
+    const read = jest.fn(
+      () =>
+        new Promise<ReturnType<typeof jsonResponse>>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    await arrange(read);
+    await mount();
+    await screen.findByText("Vendas da semana");
+    expect(read).toHaveBeenCalledTimes(1);
+    const dialog = await openConfirmation();
+    await fireEvent.press(dialog.getByRole("button", { name: "Sair" }));
+    await screen.findByRole("button", { name: "Entrar" });
+    await act(async () => finish(jsonResponse({ items: contracts })));
+    expect(screen.queryByText(/TEST-0/)).toBeNull();
+    expect(read).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not request contracts when the saved session opens offline", async () => {
+    await sessionStore.setRefreshToken("fixture-saved-refresh-token");
+    fetchMock.mockRejectedValue(new TypeError("Network request failed"));
+    await mount();
+    await fireEvent.press(await screen.findByRole("tab", { name: "Avisos" }));
+    expect(
+      await screen.findByText(/Os avisos precisam de internet/),
+    ).toBeOnTheScreen();
+    expect(
+      fetchMock.mock.calls.some(([url]) => String(url).includes(path)),
+    ).toBe(false);
   });
 });
