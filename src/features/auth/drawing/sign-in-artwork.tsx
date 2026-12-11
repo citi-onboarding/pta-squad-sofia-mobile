@@ -1,4 +1,5 @@
-import { Platform } from "react-native";
+import { useEffect, useState } from "react";
+import { type Animated, Platform } from "react-native";
 import Svg, { Circle, G, Path, Polygon, Rect } from "react-native-svg";
 
 import { colors } from "@/styles/tokens";
@@ -10,7 +11,17 @@ import {
 } from "./sign-in-artwork-data";
 import { accentPath, boltPoints, restingRings } from "./sign-in-geometry";
 
-export function SignInArtwork() {
+export function SignInArtwork({
+  openingProgress,
+}: { openingProgress?: Animated.Value } = {}) {
+  const [step, setStep] = useState(0);
+  useEffect(() => {
+    if (!openingProgress) return;
+    const listener = openingProgress.addListener(({ value }) =>
+      setStep(Math.round(Math.min(0.84, value) * 48)),
+    );
+    return () => openingProgress.removeListener(listener);
+  }, [openingProgress]);
   return (
     <Svg
       testID={Platform.OS === "web" ? undefined : "sign-in-artwork"}
@@ -20,8 +31,19 @@ export function SignInArtwork() {
       viewBox="-83 34 700 700"
       preserveAspectRatio="xMidYMid slice"
     >
-      {restingRings.map(({ d, opacity }) => (
+      {restingRings.map(({ d, opacity }, index) => (
         <Path
+          strokeDasharray={openingProgress ? [3200, 3200] : undefined}
+          strokeDashoffset={
+            openingProgress
+              ? 3200 *
+                (1 -
+                  Math.min(
+                    1,
+                    Math.max(0, (step / 48 - 0.24 - index * 0.008) / 0.44),
+                  ))
+              : undefined
+          }
           key={d}
           d={d}
           fill="none"

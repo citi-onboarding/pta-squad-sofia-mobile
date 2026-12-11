@@ -1,7 +1,7 @@
 import { useFonts } from "expo-font";
 import * as SplashScreen from "expo-splash-screen";
 import * as SystemUI from "expo-system-ui";
-import { type ReactNode, useEffect } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import {
   type Metrics,
@@ -12,6 +12,7 @@ import {
 import InterRegular from "@/assets/fonts/Inter_400Regular.ttf";
 import InterSemibold from "@/assets/fonts/Inter_600SemiBold.ttf";
 import ManropeExtraBold from "@/assets/fonts/Manrope_800ExtraBold.ttf";
+import { OpeningLifetime } from "@/shared/opening-lifetime";
 import { colors, fontFamily } from "@/styles/tokens";
 
 import { SessionProvider } from "./session-provider";
@@ -45,6 +46,7 @@ export function AppProviders({
   children,
   initialMetrics = initialWindowMetrics,
 }: AppProvidersProps) {
+  const openingSeen = useRef(false);
   const [fontsLoaded] = useFonts(appFonts);
 
   useEffect(() => {
@@ -70,7 +72,9 @@ export function AppProviders({
         <SafeAreaView className="flex-1" edges={["top", "bottom"]}>.
       */}
       <SafeAreaProvider initialMetrics={initialMetrics}>
-        <SessionProvider>{children}</SessionProvider>
+        <OpeningLifetime.Provider value={openingSeen}>
+          <SessionProvider>{children}</SessionProvider>
+        </OpeningLifetime.Provider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

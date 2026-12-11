@@ -73,9 +73,16 @@ authenticated access only to a user verified as `SALES_MANAGER`.
 
 #### Scenario: Sign-in is shown with no saved session
 
-- **WHEN** the app opens without a saved session
+- **WHEN** the app reaches sign-in without a saved session after any S3-X1 opening
 - **THEN** it displays the stationary mobile sign-in composition with neither credential field focused
 - **AND** it sends no startup API health request and leaves the keyboard closed until a field is selected
+
+#### Scenario: Stationary sign-in matches the recorded landing frame
+
+- **WHEN** the stationary form is displayed within the phone or desktop app frame
+- **THEN** the proportional white logo renders at approximately 125 × 26 inside the navy artwork band, fully visible and independent of the orbital drawing
+- **AND** the band occupies about 31% of the frame, with a single-line Manrope title at approximately 28 px that fits the available width, light panel, vertical rule, Inter fields, orange Entrar no portal button with bolt and barred footer below
+- **AND** the work email and password fields remain accessible, Mostrar toggles masking without changing the value, and smaller viewports can scroll vertically
 
 #### Scenario: Sign-in is pending
 

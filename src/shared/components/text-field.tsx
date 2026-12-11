@@ -14,11 +14,15 @@ export type TextFieldProps = Omit<
   "accessibilityLabel" | "className" | "placeholderTextColor" | "style"
 > & {
   label: string;
+  caption?: string;
+  trailingSpace?: boolean;
   error?: string;
 };
 
 export function TextField({
   label,
+  caption,
+  trailingSpace,
   error,
   accessibilityHint,
   ...inputProps
@@ -32,14 +36,21 @@ export function TextField({
 
   return (
     <View className="gap-2">
-      <Text className="font-semibold text-sm text-primary">{label}</Text>
+      <Text className="font-semibold text-sm text-primary">
+        {caption ?? label}
+      </Text>
       <TextInput
         {...inputProps}
         {...webErrorProps}
         accessibilityLabel={label}
         accessibilityHint={error ?? accessibilityHint}
         placeholderTextColor={colors.muted}
-        style={{ height: 50, minHeight: 44, minWidth: 44 }}
+        style={{
+          paddingRight: trailingSpace ? 88 : undefined,
+          height: 50,
+          minHeight: 44,
+          minWidth: 44,
+        }}
         className={`rounded-md border bg-surface px-4 font-sans text-base text-primary ${border}`}
       />
       {error ? (
