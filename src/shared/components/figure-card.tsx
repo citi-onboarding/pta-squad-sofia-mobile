@@ -4,6 +4,7 @@ import tokens, { colors, radius } from "@/styles/tokens";
 
 export type FigureCardProps = {
   label: string;
+  compact?: boolean;
   value: string;
   description: string;
   period?: string;
@@ -12,6 +13,7 @@ export type FigureCardProps = {
 
 export function FigureCard({
   label,
+  compact,
   value,
   description,
   period,
@@ -35,7 +37,13 @@ export function FigureCard({
           <Text className="font-semibold text-xs text-muted">{period}</Text>
         )}
       </View>
-      <Text className="text-primary" style={tokens.typography.figure}>
+      <Text
+        className="text-primary"
+        style={[
+          tokens.typography.figure,
+          compact && { fontSize: 30, lineHeight: 34 },
+        ]}
+      >
         {value}
       </Text>
       <Text className="font-sans text-sm text-muted">{description}</Text>

@@ -139,6 +139,22 @@ procedure. See the README for native targets and installation.
 
 ## Implementation notes
 
+### Front A follow-up
+
+The manager headers scroll with their screens. The white two-tab bar stays fixed. The Home pairs the customer counts, keeps the ERP synchronization date separate from the refresh announcement and opens the risk list from the risk card. The success notice uses the green status tokens and the risk cards use tighter internal spacing.
+
+The grouped Home Red reported four expected failures. Green passed 51 tests across Home, Risk, manager navigation and the indicators hook. In Chrome at 390×844 and 1920×1080, demo sign-in, manual refresh and risk navigation worked. With 12 fictional risk entries supplied by browser interception, the risk header scrolled away and the tab bar held its vertical position at both sizes. Native and deployed API validation are pending. The approved sign-in and opening remain tracked separately.
+
+### Front B contract references
+
+| Item                       | Contract found in local API refs                                                                                                                                  | Follow-up                                                                       |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Orders and sales by seller | `GET /api/v1/dashboard/week` with `portalOrders.totalCents` and `bySeller[].salesCents`                                                                           | Confirm the intended meaning of the order total and integration availability.   |
+| Overdue amount             | `GET /api/v1/dashboard/overdue-customers` supplies individual `overdueCents` values                                                                               | Confirm an aggregate contract and access scope.                                 |
+| Risk severity counts       | `GET /api/v1/risk/summary` provides `high` and `medium`                                                                                                           | Confirm integration availability and mobile scope.                              |
+| Extended risk and contact  | `GET /api/v1/risk/customers` includes purchase, revenue and contact details on the risk API branch. `POST /api/v1/risk/customers/:code/contacts` records contact. | Approve scope and confirm authorization and deployed contracts before adoption. |
+| Avisos                     | List, read and resolution contracts for US-017 remain unconfirmed.                                                                                                | Track in a separate change.                                                     |
+
 - Validate end-to-end against the target portal deployment with the
   integrated API PR #34. The visual check used a mock.
 - The prototype includes Avisos, orders and seller breakdowns, and additional

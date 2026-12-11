@@ -1,23 +1,10 @@
 import { Stack, Tabs } from "expo-router";
 import { type Ref } from "react";
-import {
-  type ColorValue,
-  Image,
-  Platform,
-  Pressable,
-  Text,
-  View,
-  type ViewStyle,
-} from "react-native";
-import {
-  SafeAreaView,
-  useSafeAreaInsets,
-} from "react-native-safe-area-context";
+import { type ColorValue, Pressable, View, type ViewStyle } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 
-import logo from "@/assets/images/distrilux-logo-on-dark.png";
-import { SignOutAction } from "@/features/auth";
-import { colors, fontFamily, radius } from "@/styles/tokens";
+import { colors, fontFamily } from "@/styles/tokens";
 
 import { SessionEntry } from "./session-entry";
 import { useSession } from "./session-provider";
@@ -44,7 +31,7 @@ export function SessionNavigation() {
   );
 }
 
-const homeIcon = "M3 11l9-8 9 8M5 10v10h14V10";
+const homeIcon = "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z";
 const riskIcon = "M12 4L2 20h20L12 4zM12 10v4M12 17v.01";
 
 function TabIcon({
@@ -77,73 +64,10 @@ function TabIcon({
   );
 }
 
-function ManagerHeader({
-  home,
-  firstName,
-  signOut,
-}: {
-  home: boolean;
-  firstName?: string;
-  signOut(): Promise<void>;
-}) {
-  return (
-    <SafeAreaView
-      testID="manager-header"
-      edges={["top", "left", "right"]}
-      className="overflow-hidden"
-      style={{ backgroundColor: colors.primary }}
-    >
-      <View
-        testID="manager-header-accent"
-        aria-hidden
-        className="absolute -right-[90px] -top-[70px] h-[200px] w-[200px]"
-        style={{
-          pointerEvents: "none",
-          backgroundColor: colors.accent,
-          borderRadius: parseFloat(radius.pill),
-        }}
-      />
-      <View className="gap-2 px-[22px] pb-[26px] pt-[18px]">
-        <View className="flex-row items-center justify-between">
-          <Image
-            source={logo}
-            accessibilityLabel="DistriLux"
-            accessibilityRole="image"
-            style={{
-              width: 106,
-              height: 22,
-              tintColor:
-                Platform.OS === "web" ? undefined : colors["on-primary"],
-            }}
-            tintColor={Platform.OS === "web" ? colors["on-primary"] : undefined}
-            resizeMode="contain"
-          />
-          <SignOutAction
-            accountInitial={firstName?.[0] ?? "G"}
-            signOut={signOut}
-          />
-        </View>
-        {home && firstName && (
-          <Text className="font-sans text-sm text-on-primary-muted">
-            {`Olá, ${firstName}`}
-          </Text>
-        )}
-        <Text
-          accessibilityRole="header"
-          className="font-display text-[34px] leading-[38px]"
-          style={{ color: colors["on-primary"] }}
-        >
-          {home ? "Esta semana" : "Clientes em risco"}
-        </Text>
-      </View>
-    </SafeAreaView>
-  );
-}
-
 export function ManagerTabs() {
   const session = useSession();
   const { bottom } = useSafeAreaInsets();
-  const { status, signOut } = session;
+  const { status } = session;
   if (status !== "authenticated" && status !== "offline") {
     return <SessionEntry />;
   }
@@ -153,17 +77,7 @@ export function ManagerTabs() {
       initialRouteName="inicio"
       backBehavior="initialRoute"
       screenOptions={{
-        header: ({ route }) => (
-          <ManagerHeader
-            home={route.name === "inicio"}
-            firstName={
-              status === "authenticated"
-                ? session.user.name.trim().split(/\s+/)[0]
-                : undefined
-            }
-            signOut={signOut}
-          />
-        ),
+        headerShown: false,
         tabBarStyle: {
           backgroundColor: colors.surface,
           borderTopColor: colors.rule,
