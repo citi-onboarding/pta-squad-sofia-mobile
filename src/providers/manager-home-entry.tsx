@@ -4,6 +4,7 @@ import { env } from "@/config/env";
 import { HomeScreen } from "@/features/manager-home";
 import { useOnline } from "@/shared/hooks/use-online";
 
+import { ManagerHeader } from "./manager-header";
 import { useSession } from "./session-provider";
 
 export function ManagerHomeEntry() {
@@ -14,6 +15,7 @@ export function ManagerHomeEntry() {
 
   return (
     <HomeScreen
+      header={<ManagerHeader home />}
       request={request}
       online={online}
       canRequest={online && status === "authenticated"}

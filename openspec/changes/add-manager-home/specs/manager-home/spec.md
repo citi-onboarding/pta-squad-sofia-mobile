@@ -228,7 +228,20 @@ theme across sign-in, weekly indicators, and customers at risk.
 #### Scenario: The manager scrolls either tab
 
 - **WHEN** the content is taller than the viewport
-- **THEN** only the content scrolls and the top bar and bottom navigation remain visible
+- **THEN** the header scrolls with the content and the two-tab bottom navigation remains fixed and accessible
+
+#### Scenario: The manager reviews the customer counts
+
+- **WHEN** weekly indicators are available
+- **THEN** overdue and at-risk customers appear side by side
+- **AND** the at-risk card opens the risk list and the overdue card remains informational
+
+#### Scenario: The manager requests a manual update
+
+- **WHEN** the manager activates the accessible refresh action or pulls to refresh
+- **THEN** a successful online query briefly announces “Números atualizados às HH:mm” using the query completion time
+- **AND** a failed query does not announce success
+- **AND** ERP synchronization time and offline cache time retain their existing meanings
 
 #### Scenario: Weekly indicators are displayed
 

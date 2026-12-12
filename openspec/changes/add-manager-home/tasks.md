@@ -60,3 +60,10 @@ the minimum implementation; Refactor keeps the same tests green. Use
 - [ ] 7.3 Check Android and web at two sizes, and the installed app on iPhone Safari and Android Chrome, including sign-in inside the installed app.
 - [ ] 7.4 With authorization, publish on Vercel, add the origin to the API `CORS_ORIGINS` and reload each destination.
 - [ ] 7.5 Prepare the `[task:S3-01]` pull request declaring the new native build.
+
+## Follow-up for PR #8
+
+- [x] Verify scrolling headers, fixed tabs, paired customer cards, refresh feedback and risk navigation. Chrome verified the refresh action and that the tabs held their position as the risk header scrolled away at 390×844 and 1920×1080.
+- [ ] Compare the result with the recording at the four target viewports.
+
+Avisos (US-017), order totals, overdue amounts, seller breakdown, extended risk details and contact registration require separate scope and contract confirmation.

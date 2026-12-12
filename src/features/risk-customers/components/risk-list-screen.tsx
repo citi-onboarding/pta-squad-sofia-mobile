@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -13,53 +14,58 @@ import type { RiskCustomer } from "../types";
 
 export type RiskListScreenProps = UseRiskCustomersInput & {
   online: boolean;
+  header?: ReactNode;
 };
 
-export function RiskListScreen({ online, ...input }: RiskListScreenProps) {
+export function RiskListScreen({
+  online,
+  header,
+  ...input
+}: RiskListScreenProps) {
   const { data, failure, retry } = useRiskCustomers(input);
   const offline = !online || failure === "network";
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={["left", "right"]}>
-      <ScrollView
-        testID="risk-list"
-        contentContainerClassName="gap-4 px-[22px] py-5"
-      >
-        {offline ? (
-          <Banner
-            tone="offline"
-            message="Sem conexão. A lista de clientes em risco precisa de internet."
-          />
-        ) : failure ? (
-          <EmptyState
-            title="Clientes em risco"
-            message="Não foi possível carregar os clientes em risco."
-            action={{ label: "Tentar de novo", onPress: retry }}
-          />
-        ) : !data ? (
-          <Skeleton />
-        ) : data.calculatedAt === null ? (
-          <EmptyState
-            title="Clientes em risco"
-            message="Risco ainda não calculado"
-          />
-        ) : (
-          <>
-            <Text className="font-sans text-sm text-muted">
-              {`Risco calculado em ${formatInstantDay(data.calculatedAt)}`}
-            </Text>
-            {data.items.length === 0 ? (
-              <EmptyState
-                title="Clientes em risco"
-                message="Nenhum cliente em risco agora."
-              />
-            ) : (
-              data.items.map((item) => (
-                <Customer key={item.customerCode} item={item} />
-              ))
-            )}
-          </>
-        )}
+      <ScrollView testID="risk-list">
+        {header}
+        <View className="gap-3 px-5 py-4">
+          {offline ? (
+            <Banner
+              tone="offline"
+              message="Sem conexão. A lista de clientes em risco precisa de internet."
+            />
+          ) : failure ? (
+            <EmptyState
+              title="Clientes em risco"
+              message="Não foi possível carregar os clientes em risco."
+              action={{ label: "Tentar de novo", onPress: retry }}
+            />
+          ) : !data ? (
+            <Skeleton />
+          ) : data.calculatedAt === null ? (
+            <EmptyState
+              title="Clientes em risco"
+              message="Risco ainda não calculado"
+            />
+          ) : (
+            <>
+              <Text className="font-sans text-sm text-muted">
+                {`Risco calculado em ${formatInstantDay(data.calculatedAt)}`}
+              </Text>
+              {data.items.length === 0 ? (
+                <EmptyState
+                  title="Clientes em risco"
+                  message="Nenhum cliente em risco agora."
+                />
+              ) : (
+                data.items.map((item) => (
+                  <Customer key={item.customerCode} item={item} />
+                ))
+              )}
+            </>
+          )}
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -70,7 +76,7 @@ function Customer({ item }: { item: RiskCustomer }) {
   return (
     <View
       testID={`risk-item-${item.customerCode}`}
-      className="gap-2"
+      className="gap-1.5"
       style={{
         backgroundColor: colors.surface,
         borderRadius: parseFloat(radius.xl),
@@ -78,7 +84,7 @@ function Customer({ item }: { item: RiskCustomer }) {
       }}
     >
       <View className="flex-row items-start justify-between gap-2">
-        <Text className="min-w-0 flex-1 font-semibold text-base text-primary">
+        <Text className="min-w-0 flex-1 font-semibold text-sm text-primary">
           {item.customerName}
         </Text>
         <StatusBadge

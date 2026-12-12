@@ -1,3 +1,15 @@
+import { AccessibilityInfo } from "react-native";
+
+// Stationary screen tests use the platform reduced-motion preference.
+beforeEach(() => {
+  jest
+    .spyOn(AccessibilityInfo, "isReduceMotionEnabled")
+    .mockResolvedValue(true);
+});
+afterEach(() => {
+  jest.mocked(AccessibilityInfo.isReduceMotionEnabled).mockRestore?.();
+});
+
 /**
  * Global test setup, loaded before every suite.
  *

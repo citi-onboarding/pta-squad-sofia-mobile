@@ -168,7 +168,6 @@ describe("weekly indicators", () => {
 
     await screen.findByText("R$ 184.523,00");
     const content = within(screen.getByTestId("manager-home-scroll"));
-    expect(content.queryByRole("header", { name: "Esta semana" })).toBeNull();
     const header = screen.getByTestId("manager-header");
     expect(header).toHaveStyle({ backgroundColor: colors.primary });
     const headerContent = within(header);
@@ -186,11 +185,60 @@ describe("weekly indicators", () => {
         includeHiddenElements: true,
       }),
     ).toHaveStyle({ backgroundColor: colors.accent });
-    expect(content.queryByLabelText("DistriLux")).toBeNull();
     expect(content.queryByRole("tab", { name: "Início" })).toBeNull();
     const account = screen.getByRole("button", { name: "Conta" });
     expect(account).toHaveStyle({ minHeight: 44, minWidth: 44 });
-    expect(content.queryByRole("button", { name: "Conta" })).toBeNull();
+    expect(content.getByRole("button", { name: "Conta" })).toBe(account);
+    expect(
+      content.getByRole("header", { name: "Esta semana" }),
+    ).toBeOnTheScreen();
+  });
+
+  it("pairs the informational overdue card with the risk navigation card", async () => {
+    await open();
+    await screen.findByText("R$ 184.523,00");
+    const pair = within(screen.getByTestId("customer-figures-row"));
+    expect(screen.getByTestId("customer-figures-row")).toHaveStyle({
+      flexDirection: "row",
+    });
+    expect(
+      within(pair.getByTestId("figure-overdue")).queryByRole("button"),
+    ).toBeNull();
+    await fireEvent.press(
+      pair.getByRole("button", { name: /Clientes em risco/ }),
+    );
+    const riskList = within(await screen.findByTestId("risk-list"));
+    const riskHeader = within(riskList.getByTestId("manager-header"));
+    expect(
+      riskHeader.getByRole("header", { name: "Clientes em risco" }),
+    ).toBeOnTheScreen();
+    expect(screen.getByRole("tab", { name: "Início" })).toBeOnTheScreen();
+  });
+
+  it("announces a successful manual update independently of ERP synchronization", async () => {
+    await open();
+    await screen.findByText("R$ 184.523,00");
+    expect(screen.queryByText(/Números atualizados às/)).toBeNull();
+    await fireEvent.press(
+      screen.getByRole("button", { name: /Arraste para baixo para atualizar/ }),
+    );
+    expect(
+      await screen.findByText(/Números atualizados às \d{2}:\d{2}/),
+    ).toBeOnTheScreen();
+    expect(calls("/app/indicators")).toBe(2);
+  });
+
+  it("does not announce success when manual update fails", async () => {
+    await open();
+    await screen.findByText("R$ 184.523,00");
+    portal.indicators = fail(503);
+    await fireEvent.press(
+      screen.getByRole("button", { name: /Arraste para baixo para atualizar/ }),
+    );
+    expect(
+      await screen.findByText("Não foi possível atualizar os indicadores."),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(/Números atualizados às/)).toBeNull();
   });
 
   it("presents weekly sales in a rounded white card with tabular figures", async () => {

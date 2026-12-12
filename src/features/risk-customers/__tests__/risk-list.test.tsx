@@ -143,8 +143,8 @@ describe("customers at risk", () => {
     await screen.findByText(first.customerName);
     const content = within(screen.getByTestId("risk-list"));
     expect(
-      content.queryByRole("header", { name: "Clientes em risco" }),
-    ).toBeNull();
+      content.getByRole("header", { name: "Clientes em risco" }),
+    ).toBeOnTheScreen();
     const header = within(screen.getByTestId("manager-header"));
     const heading = header.getByRole("header", {
       name: "Clientes em risco",

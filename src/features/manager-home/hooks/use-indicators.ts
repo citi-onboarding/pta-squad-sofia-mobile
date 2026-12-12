@@ -48,6 +48,7 @@ export function useIndicators({
       return;
     }
 
+    const completedAt = new Date();
     setFresh(data);
     setFailure(undefined);
     try {
@@ -56,6 +57,7 @@ export function useIndicators({
     } catch {
       // Keep the fresh indicators when local persistence is unavailable.
     }
+    return completedAt;
   }, [canRequest, request, sample]);
 
   useEffect(() => {
@@ -69,8 +71,11 @@ export function useIndicators({
 
   const refresh = useCallback(async () => {
     setRefreshing(true);
-    await load();
-    setRefreshing(false);
+    try {
+      return await load();
+    } finally {
+      setRefreshing(false);
+    }
   }, [load]);
 
   return {

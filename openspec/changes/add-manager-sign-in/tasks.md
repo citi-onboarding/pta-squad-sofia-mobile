@@ -40,3 +40,7 @@ Use `@test/render` and `@test/mocks/http` where applicable.
 - [x] 3.2 Run `pnpm format:check`, `pnpm verify` (including typecheck, lint and strict OpenSpec validation), `pnpm test:coverage`, `pnpm build`, and `pnpm run doctor`. Keep the actual output for the PR and disclose that the native change requires a new build. Expo Doctor reported six existing SDK patch mismatches.
 - [ ] 3.3 Check Android and web at two sizes for static sign-in, keyboard, role rejection, tab access, safe areas, and both sign-out paths. Chromium passed at 390 × 844 and 768 × 1024 with a local API fixture. Android runtime verification is pending. Installation checks belong to PR 2.
 - [x] 3.4 Write the change summary with actual validation evidence and link the distribution ADR. Review scope against S3-01 PR 1 before preparing the pull request.
+
+## Static sign-in follow-up (S3-01)
+
+- [ ] Verify rendered logo bounds and implement the recorded final composition, password visibility and responsive sizing. Opening motion is tracked in `add-manager-opening` (S3-X1).

@@ -1,4 +1,4 @@
-import { ActivityIndicator, Pressable, Text } from "react-native";
+import { ActivityIndicator, Pressable, Text, View } from "react-native";
 
 import { colors } from "@/styles/tokens";
 
@@ -6,6 +6,7 @@ export type ButtonVariant = "primary" | "secondary" | "ghost";
 
 export type ButtonProps = {
   label: string;
+  portal?: boolean;
   onPress?: () => void;
   variant?: ButtonVariant;
   disabled?: boolean;
@@ -21,6 +22,7 @@ const backgrounds: Record<ButtonVariant, string> = {
 
 export function Button({
   label,
+  portal,
   onPress,
   variant = "primary",
   disabled = false,
@@ -28,7 +30,7 @@ export function Button({
   testID,
 }: ButtonProps) {
   const inactive = disabled || loading;
-  const background = inactive ? "bg-fill" : backgrounds[variant];
+  const background = inactive && !portal ? "bg-fill" : backgrounds[variant];
 
   return (
     <Pressable
@@ -48,10 +50,18 @@ export function Button({
         />
       ) : (
         <Text
-          className={`font-semibold text-base ${disabled ? "text-disabled-ink" : "text-primary"}`}
+          className={`font-semibold text-base ${disabled && !portal ? "text-disabled-ink" : "text-primary"}`}
         >
-          {label}
+          {portal ? "Entrar no portal" : label}
         </Text>
+      )}
+      {portal && (
+        <View
+          aria-hidden
+          className="absolute right-2 h-8 w-8 items-center justify-center rounded-pill bg-primary"
+        >
+          <Text className="text-accent">{"\u03df"}</Text>
+        </View>
       )}
     </Pressable>
   );

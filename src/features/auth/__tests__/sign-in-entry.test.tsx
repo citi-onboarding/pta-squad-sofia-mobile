@@ -1,5 +1,5 @@
 import * as SplashScreen from "expo-splash-screen";
-import { Text } from "react-native";
+import { AccessibilityInfo, Text } from "react-native";
 
 import { jsonResponse, mockFetch, type FakeResponse } from "@test/mocks/http";
 import {
@@ -90,6 +90,85 @@ async function refuseFourTimes() {
 }
 
 const status = () => screen.getByTestId("session-status");
+
+describe("recorded manager opening", () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest
+      .spyOn(AccessibilityInfo, "isReduceMotionEnabled")
+      .mockResolvedValue(false);
+  });
+
+  afterEach(() => jest.restoreAllMocks());
+
+  const skip = () => screen.queryByRole("button", { name: "Pular" });
+  const advance = (ms: number) =>
+    act(async () => jest.advanceTimersByTimeAsync(ms));
+
+  it("presents the brand before revealing the form at the end of the opening", async () => {
+    await mount();
+    expect(screen.getByLabelText("DistriLux")).toBeOnTheScreen();
+    expect(skip()).toBeOnTheScreen();
+    expect(screen.queryByLabelText("Senha")).toBeNull();
+    await advance(1250);
+    expect(skip()).toBeOnTheScreen();
+    expect(screen.queryByLabelText("Senha")).toBeNull();
+    await advance(1300);
+    expect(skip()).toBeNull();
+    expect(screen.getByLabelText("Senha")).toBeOnTheScreen();
+  });
+
+  it("skips immediately and keeps the form available during edits and submission", async () => {
+    await mount();
+    await fireEvent.press(screen.getByRole("button", { name: "Pular" }));
+    expect(skip()).toBeNull();
+    await fireEvent.changeText(screen.getByLabelText(/E-mail/i), email);
+    await fireEvent.changeText(screen.getByLabelText("Senha"), password);
+    fetchMock.mockResolvedValueOnce(jsonResponse({}, { status: 401 }));
+    await fireEvent.press(screen.getByText("Entrar no portal"));
+    expect(screen.getByRole("alert")).toHaveTextContent(refusal);
+    expect(skip()).toBeNull();
+    await advance(2600);
+    expect(screen.getByLabelText("Senha")).toHaveProp("value", password);
+  });
+
+  it("opens the stationary form immediately with reduced motion", async () => {
+    jest
+      .mocked(AccessibilityInfo.isReduceMotionEnabled)
+      .mockResolvedValue(true);
+    await mount();
+    expect(skip()).toBeNull();
+    expect(screen.getByLabelText("Senha")).toBeOnTheScreen();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("offers the recorded work email, portal action and password visibility control", async () => {
+    jest
+      .mocked(AccessibilityInfo.isReduceMotionEnabled)
+      .mockResolvedValue(true);
+    await mount();
+    expect(screen.getByText("E-mail de trabalho")).toBeOnTheScreen();
+    expect(screen.getByText("Entrar no portal")).toBeOnTheScreen();
+    const field = () => screen.getByLabelText("Senha");
+    expect(field().props.autoFocus).not.toBe(true);
+    await fireEvent.changeText(field(), password);
+    await fireEvent.press(screen.getByRole("button", { name: /Mostrar/i }));
+    expect(field().props.secureTextEntry).toBeFalsy();
+    expect(field()).toHaveProp("value", password);
+    await fireEvent.press(screen.getByRole("button", { name: /Ocultar/i }));
+    expect(field()).toHaveProp("secureTextEntry", true);
+  });
+
+  it("restores a verified manager without advancing the opening clock", async () => {
+    await sessionStore.setRefreshToken(issued.refreshToken);
+    fetchMock.mockImplementation(async (url: string) =>
+      jsonResponse(url.endsWith("/refresh") ? issued : issued.user),
+    );
+    await mount();
+    expect(status()).toHaveTextContent("authenticated");
+    expect(skip()).toBeNull();
+  });
+});
 
 beforeEach(async () => {
   await sessionStore.clearRefreshToken();
