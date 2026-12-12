@@ -5,7 +5,13 @@ import { SignOutAction } from "@/features/auth";
 import { colors, radius } from "@/styles/tokens";
 import { useSession } from "./session-provider";
 
-export function ManagerHeader({ home = false }: { home?: boolean }) {
+export function ManagerHeader({
+  home = false,
+  title,
+}: {
+  home?: boolean;
+  title?: string;
+}) {
   const session = useSession();
   const names =
     session.status === "authenticated"
@@ -61,7 +67,7 @@ export function ManagerHeader({ home = false }: { home?: boolean }) {
           className="font-display text-[28px] leading-[32px]"
           style={{ color: colors["on-primary"] }}
         >
-          {home ? "Esta semana" : "Clientes em risco"}
+          {title ?? (home ? "Esta semana" : "Clientes em risco")}
         </Text>
       </View>
     </SafeAreaView>
