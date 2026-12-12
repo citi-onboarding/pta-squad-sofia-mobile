@@ -1,12 +1,18 @@
 import { useState } from "react";
-import { Modal, Text, View } from "react-native";
+import { Modal, Pressable, Text, View } from "react-native";
 
 import { Button } from "@/shared/components";
-import { colors } from "@/styles/tokens";
+import { colors, radius } from "@/styles/tokens";
 
-export function SignOutAction({ signOut }: { signOut(): Promise<void> }) {
-  const [confirming, setConfirming] = useState(false);
-  const cancel = () => setConfirming(false);
+export function SignOutAction({
+  signOut,
+  accountInitial,
+}: {
+  signOut(): Promise<void>;
+  accountInitial?: string;
+}) {
+  const [panel, setPanel] = useState<"account" | "confirmation" | null>(null);
+  const cancel = () => setPanel(null);
 
   function confirm() {
     cancel();
@@ -15,42 +21,89 @@ export function SignOutAction({ signOut }: { signOut(): Promise<void> }) {
 
   return (
     <>
-      <Button
-        label="Sair"
-        variant="ghost"
-        onPress={() => setConfirming(true)}
-      />
+      {accountInitial ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Conta"
+          accessibilityState={{ expanded: panel === "account" }}
+          className="items-center justify-center"
+          style={{
+            minHeight: 44,
+            minWidth: 44,
+            backgroundColor: colors.surface,
+            borderRadius: parseFloat(radius.pill),
+          }}
+          onPress={() => setPanel("account")}
+        >
+          <Text className="font-semibold text-primary">
+            {accountInitial.toUpperCase()}
+          </Text>
+        </Pressable>
+      ) : (
+        <Button
+          label="Sair"
+          variant="ghost"
+          onPress={() => setPanel("confirmation")}
+        />
+      )}
       <Modal
-        visible={confirming}
+        visible={panel !== null}
         transparent
         onRequestClose={cancel}
         animationType="none"
       >
-        <View
-          className="flex-1 items-center justify-center px-6"
-          style={{ backgroundColor: colors.scrim }}
-        >
-          <View
-            testID="sign-out-confirmation"
-            role="dialog"
-            accessibilityLabel="Sair do app?"
-            accessibilityViewIsModal
-            className="w-full max-w-[400px] gap-4 rounded-lg bg-surface p-6"
-          >
-            <Text
-              accessibilityRole="header"
-              className="font-display text-2xl text-primary"
-            >
-              Sair do app?
-            </Text>
-            <Button
-              label="Continuar no app"
-              variant="secondary"
+        {panel === "account" ? (
+          <View className="flex-1 items-center px-6 pt-16">
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Fechar menu da conta"
+              className="absolute inset-0"
               onPress={cancel}
             />
-            <Button label="Sair" onPress={confirm} />
+            <View className="w-full max-w-[400px] items-end">
+              <View
+                accessible
+                role="dialog"
+                accessibilityLabel="Menu da conta"
+                accessibilityViewIsModal
+                className="w-36 rounded-lg bg-surface p-2 shadow-lg"
+              >
+                <Button
+                  label="Sair"
+                  variant="ghost"
+                  onPress={() => setPanel("confirmation")}
+                />
+              </View>
+            </View>
           </View>
-        </View>
+        ) : panel === "confirmation" ? (
+          <View
+            className="flex-1 items-center justify-center px-6"
+            style={{ backgroundColor: colors.scrim }}
+          >
+            <View
+              accessible
+              testID="sign-out-confirmation"
+              role="dialog"
+              accessibilityLabel="Sair do app?"
+              accessibilityViewIsModal
+              className="w-full max-w-[400px] gap-4 rounded-lg bg-surface p-6"
+            >
+              <Text
+                accessibilityRole="header"
+                className="font-display text-2xl text-primary"
+              >
+                Sair do app?
+              </Text>
+              <Button
+                label="Continuar no app"
+                variant="secondary"
+                onPress={cancel}
+              />
+              <Button label="Sair" onPress={confirm} />
+            </View>
+          </View>
+        ) : null}
       </Modal>
     </>
   );

@@ -1,3 +1,3 @@
-import { ManagerHomeScreen } from "@/features/auth";
+import { ManagerHomeEntry } from "@/providers";
 
-export default ManagerHomeScreen;
+export default ManagerHomeEntry;

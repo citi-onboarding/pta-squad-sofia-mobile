@@ -1,3 +1,4 @@
+import { Platform } from "react-native";
 import Svg, { Circle, G, Path, Polygon, Rect } from "react-native-svg";
 
 import { colors } from "@/styles/tokens";
@@ -12,8 +13,7 @@ import { accentPath, boltPoints, restingRings } from "./sign-in-geometry";
 export function SignInArtwork() {
   return (
     <Svg
-      testID="sign-in-artwork"
-      accessible={false}
+      testID={Platform.OS === "web" ? undefined : "sign-in-artwork"}
       aria-hidden
       width="100%"
       height="100%"
@@ -62,7 +62,6 @@ export function SignInArtwork() {
 export function SignInFooter() {
   return (
     <Svg
-      accessible={false}
       aria-hidden
       width="100%"
       height={36}

@@ -20,6 +20,22 @@ export type RequestOptions = {
   signal?: AbortSignal;
 };
 
+/** A request function, so a feature can receive an authenticated one. */
+export type HttpRequest = <T>(
+  path: string,
+  options?: RequestOptions,
+) => Promise<T>;
+
+function isAbsoluteHttpUrl(path: string): boolean {
+  if (!/^https?:\/\//i.test(path)) return false;
+  try {
+    const { protocol, hostname } = new URL(path);
+    return Boolean(hostname) && (protocol === "http:" || protocol === "https:");
+  } catch {
+    return false;
+  }
+}
+
 async function request<T>(
   path: string,
   options: RequestOptions = {},
@@ -33,7 +49,7 @@ async function request<T>(
   } = options;
 
   const controller = new AbortController();
-  const url = path.startsWith("http") ? path : `${env.apiBaseUrl}${path}`;
+  const url = isAbsoluteHttpUrl(path) ? path : `${env.apiBaseUrl}${path}`;
 
   const abort = () => controller.abort();
   signal?.addEventListener("abort", abort, { once: true });

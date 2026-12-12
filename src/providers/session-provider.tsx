@@ -15,8 +15,10 @@ import {
   type AuthUser,
   useSignIn,
 } from "@/features/auth";
+import { indicatorsCache } from "@/features/manager-home";
 import { HttpError, httpClient, type RequestOptions } from "@/services/http";
 import { sessionStore } from "@/services/session";
+import { useOnline } from "@/shared/hooks/use-online";
 
 type SignedOutState = {
   status:
@@ -60,10 +62,17 @@ type SessionContextValue = SessionState & {
 
 const SessionContext = createContext<SessionContextValue | null>(null);
 
+// A failed removal must never keep a session or its token alive.
+function forgetIndicators(): Promise<void> {
+  return indicatorsCache.clear().catch(() => {});
+}
+
 async function rejectSession(
   refreshToken: string,
 ): Promise<{ status: "restricted" }> {
+  const forgotten = forgetIndicators();
   await sessionStore.clearRefreshToken();
+  await forgotten;
   void authService.logout(refreshToken).catch(() => {});
   return { status: "restricted" };
 }
@@ -77,7 +86,9 @@ async function restoreSession(): Promise<RestorationState> {
     renewed = await authService.refresh(savedToken);
   } catch (error) {
     if (error instanceof HttpError && error.status === 401) {
+      const forgotten = forgetIndicators();
       await sessionStore.clearRefreshToken();
+      await forgotten;
       return { status: "expired" };
     }
     if (
@@ -116,7 +127,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const restoring = useRef(false);
   const signingIn = useRef(false);
   const activeSession = useRef<ActiveSession | null>(null);
-  const localSignOut = useRef<Promise<string | null> | null>(null);
+  const localSignOut = useRef<Promise<void> | null>(null);
 
   const publishSession = useCallback((credentials: ManagerCredentials) => {
     setState({
@@ -144,6 +155,38 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
   }, [publishSession]);
 
+  // Verifies an offline session without taking its content off the screen.
+  const revalidation = useRef<Promise<void> | null>(null);
+  const revalidate = useCallback(async () => {
+    if (restoring.current || activeSession.current) return;
+    restoring.current = true;
+    try {
+      const restored = await restoreSession();
+      if (restored.status === "authenticated") {
+        activeSession.current = { credentials: restored.credentials };
+        publishSession(restored.credentials);
+      } else if (restored.status !== "retryable") {
+        setState(restored);
+      }
+    } catch {
+      // Temporary: stay offline until the next reconnection.
+    } finally {
+      restoring.current = false;
+    }
+  }, [publishSession]);
+
+  const online = useOnline();
+  const wasOnline = useRef(online);
+  useEffect(() => {
+    const reconnected = online && !wasOnline.current;
+    wasOnline.current = online;
+    if (reconnected && state.status === "offline") {
+      revalidation.current = revalidate().finally(() => {
+        revalidation.current = null;
+      });
+    }
+  }, [online, revalidate, state.status]);
+
   const retryRestoration = useCallback(async () => {
     if (restoring.current || activeSession.current) return;
     setState({ status: "restoring" });
@@ -162,6 +205,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       }
       signingIn.current = true;
       try {
+        // Fail closed: no new session while earlier numbers may still be saved.
+        await indicatorsCache.clear();
         const issued = await authService.login(email, password);
         if (issued.user.role !== "SALES_MANAGER") {
           setState(await rejectSession(issued.refreshToken));
@@ -179,6 +224,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const { submit, pending, feedback } = useSignIn(signIn);
 
   const signOut = useCallback(async () => {
+    // A verification in flight would restore the session after the sign-out.
+    if (revalidation.current) await revalidation.current;
     if (localSignOut.current || restoring.current || signingIn.current) return;
 
     const ending = activeSession.current;
@@ -186,20 +233,27 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     activeSession.current = null;
     setState({ status: "signedOut" });
 
-    const cleanup = (async () => {
+    // Each step is attempted even if another one fails.
+    const forgotten = forgetIndicators();
+    const lastToken = (async () => {
       if (ending?.pendingWrite) await ending.pendingWrite.catch(() => {});
-      const token =
+      return (
         ending?.credentials.refreshToken ??
-        (await sessionStore.getRefreshToken());
-      await sessionStore.clearRefreshToken();
-      return token;
-    })();
+        (await sessionStore.getRefreshToken())
+      );
+    })().catch(() => null);
+    const removal = lastToken.then(() => sessionStore.clearRefreshToken());
+    const cleanup = Promise.allSettled([removal, forgotten]).then(
+      () => removal,
+    );
     localSignOut.current = cleanup;
 
-    void cleanup
-      .then(async (lastToken) => {
+    // Revocation waits for the token removal, not for the indicator storage.
+    void removal
+      .catch(() => {})
+      .then(async () => {
         const issued = await pendingRenewal?.catch(() => undefined);
-        const refreshToken = issued?.refreshToken ?? lastToken;
+        const refreshToken = issued?.refreshToken ?? (await lastToken);
         if (refreshToken) await authService.logout(refreshToken);
       })
       .catch(() => {});
@@ -232,8 +286,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           error.status === 401
         ) {
           activeSession.current = null;
+          const forgotten = forgetIndicators();
           setState({ status: "expired" });
           await sessionStore.clearRefreshToken();
+          await forgotten;
         }
         throw error;
       }
@@ -241,8 +297,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       if (activeSession.current !== session) return;
       if (renewed.user.role !== "SALES_MANAGER") {
         activeSession.current = null;
+        const forgotten = forgetIndicators();
         setState({ status: "restricted" });
         await sessionStore.clearRefreshToken();
+        await forgotten;
         void authService.logout(renewed.refreshToken).catch(() => {});
         throw new Error("Manager access is required.");
       }

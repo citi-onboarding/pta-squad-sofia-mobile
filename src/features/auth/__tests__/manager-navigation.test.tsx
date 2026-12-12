@@ -1,11 +1,13 @@
 import { ExpoRoot } from "expo-router";
 import { getMockContext } from "expo-router/testing-library";
+import { StyleSheet } from "react-native";
 
 import { jsonResponse, mockFetch } from "@test/mocks/http";
 import { fireEvent, renderWithProviders, screen, within } from "@test/render";
 
 import { env } from "@/config/env";
 import { sessionStore } from "@/services/session";
+import { colors } from "@/styles/tokens";
 
 jest.mock("@/styles/global.css", () => ({}));
 
@@ -44,6 +46,16 @@ const restored = {
   },
 };
 
+const indicators = {
+  week: { start: "2026-12-01", end: "2026-12-07" },
+  salesCents: 18452300,
+  previousSalesCents: 16210000,
+  overdueCustomers: 7,
+  atRiskCustomers: 12,
+  lastSuccessfulSyncAt: "2026-12-06T14:02:00.000Z",
+  riskCalculatedAt: null,
+};
+
 function mount(path = "/") {
   return renderWithProviders(
     <ExpoRoot
@@ -57,11 +69,13 @@ async function mountManager(path = "/") {
   await sessionStore.setRefreshToken("fixture-saved-refresh-token");
   fetchMock
     .mockResolvedValueOnce(jsonResponse(restored))
-    .mockResolvedValueOnce(jsonResponse(restored.user));
+    .mockResolvedValueOnce(jsonResponse(restored.user))
+    .mockResolvedValueOnce(jsonResponse(indicators));
   return mount(path);
 }
 
 async function openConfirmation() {
+  await fireEvent.press(await screen.findByRole("button", { name: "Conta" }));
   await fireEvent.press(await screen.findByRole("button", { name: "Sair" }));
   expect(screen.getByText("Sair do app?")).toBeOnTheScreen();
   return within(screen.getByTestId("sign-out-confirmation"));
@@ -80,35 +94,88 @@ describe("manager navigation and sign-out", () => {
       expect(
         await screen.findByRole("button", { name: "Entrar" }),
       ).toBeOnTheScreen();
-      expect(screen.queryByTestId("manager-home-empty")).toBeNull();
-      expect(screen.queryByTestId("risk-clients-empty")).toBeNull();
+      expect(screen.queryByTestId("manager-home-scroll")).toBeNull();
+      expect(screen.queryByTestId("risk-list")).toBeNull();
       expect(screen.queryAllByRole("tab")).toHaveLength(0);
       expect(fetchMock).not.toHaveBeenCalled();
     },
   );
 
-  it("opens Início and offers only the two accessible empty tabs", async () => {
+  it("opens Início and offers only the two accessible tabs", async () => {
     await mountManager();
 
-    expect(await screen.findByTestId("manager-home-empty")).toBeOnTheScreen();
+    expect(await screen.findByTestId("manager-home-scroll")).toBeOnTheScreen();
     expect(screen.getAllByRole("tab")).toHaveLength(2);
     const risks = screen.getByRole("tab", { name: "Clientes em risco" });
     expect(risks).toHaveStyle({ minHeight: 44, minWidth: 44 });
 
     await fireEvent.press(risks);
-    expect(await screen.findByTestId("risk-clients-empty")).toBeOnTheScreen();
+    expect(await screen.findByTestId("risk-list")).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole("tab", { name: "Início" }));
-    expect(await screen.findByTestId("manager-home-empty")).toBeOnTheScreen();
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(await screen.findByTestId("manager-home-scroll")).toBeOnTheScreen();
+    expect(fetchMock).toHaveBeenCalledTimes(4);
     await expect(sessionStore.getRefreshToken()).resolves.toBe(
       restored.refreshToken,
     );
   });
 
+  it("shows a navy active label and an orange icon on the white two-tab bar", async () => {
+    await mountManager();
+    const active = await screen.findByRole("tab", { name: "Início" });
+    const inactive = screen.getByRole("tab", { name: "Clientes em risco" });
+
+    expect(within(active).getByText("Início")).toHaveStyle({
+      color: colors.primary,
+    });
+    expect(within(inactive).getByText("Clientes em risco")).toHaveStyle({
+      color: colors.muted,
+    });
+    const iconColors = within(active)
+      .queryAllByTestId("tab-icon")
+      .map((icon) => StyleSheet.flatten(icon.props.style).color);
+    expect(iconColors).toContain(colors.accent);
+    let tabBar = active.parent;
+    while (
+      tabBar &&
+      StyleSheet.flatten(tabBar.props.style)?.borderTopColor === undefined
+    ) {
+      tabBar = tabBar.parent;
+    }
+    expect(tabBar).toHaveStyle({
+      backgroundColor: colors.surface,
+      borderTopColor: colors.rule,
+    });
+    expect(active).toBeSelected();
+    expect(screen.getAllByRole("tab")).toHaveLength(2);
+  });
+
+  it("shows the white circular account avatar with a full touch target", async () => {
+    await mountManager();
+    const account = await screen.findByRole("button", { name: "Conta" });
+    expect(account).toHaveStyle({ minHeight: 44, minWidth: 44 });
+    expect(account).toHaveStyle({
+      backgroundColor: colors.surface,
+      borderRadius: 999,
+    });
+  });
+
+  it("opens the account menu before asking for sign-out confirmation", async () => {
+    await mountManager();
+    await fireEvent.press(await screen.findByRole("button", { name: "Conta" }));
+
+    expect(screen.queryByTestId("sign-out-confirmation")).toBeNull();
+    const exit = screen.getByRole("button", { name: "Sair" });
+    expect(exit).toBeOnTheScreen();
+    await fireEvent.press(exit);
+    expect(
+      screen.getByRole("dialog", { name: "Sair do app?" }),
+    ).toBeOnTheScreen();
+  });
+
   it("opens the protected risk link for a verified manager", async () => {
     await mountManager("/clientes-em-risco");
 
-    expect(await screen.findByTestId("risk-clients-empty")).toBeOnTheScreen();
+    expect(await screen.findByTestId("risk-list")).toBeOnTheScreen();
     expect(
       screen.getByRole("tab", { name: "Clientes em risco" }),
     ).toBeSelected();
@@ -123,8 +190,8 @@ describe("manager navigation and sign-out", () => {
     await fireEvent.press(keep);
 
     expect(screen.queryByText("Sair do app?")).toBeNull();
-    expect(screen.getByTestId("manager-home-empty")).toBeOnTheScreen();
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(screen.getByTestId("manager-home-scroll")).toBeOnTheScreen();
+    expect(fetchMock).toHaveBeenCalledTimes(3);
     await expect(sessionStore.getRefreshToken()).resolves.toBe(
       restored.refreshToken,
     );
@@ -167,7 +234,7 @@ describe("manager navigation and sign-out", () => {
         expect(
           await screen.findByRole("button", { name: "Entrar" }),
         ).toBeOnTheScreen();
-        expect(screen.queryByTestId("manager-home-empty")).toBeNull();
+        expect(screen.queryByTestId("manager-home-scroll")).toBeNull();
         expect(fetchMock).not.toHaveBeenCalled();
       }
     },
@@ -177,7 +244,8 @@ describe("manager navigation and sign-out", () => {
     await sessionStore.setRefreshToken("fixture-saved-refresh-token");
     fetchMock.mockRejectedValue(new TypeError("Network request failed"));
     await mount();
-    expect(await screen.findByText("Início")).toBeOnTheScreen();
+    expect(await screen.findByTestId("manager-home-scroll")).toBeOnTheScreen();
+    expect(screen.getAllByRole("tab")).toHaveLength(2);
 
     const dialog = await openConfirmation();
     await fireEvent.press(dialog.getByRole("button", { name: "Sair" }));
